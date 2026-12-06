@@ -34,23 +34,32 @@
         background-attachment: fixed;
     }
 
-    .top {
-        display: flex; align-items: baseline; justify-content: space-between;
-        gap: 16px; flex-wrap: wrap;
+    .hero {
+        background: var(--card); border-radius: 20px;
+        padding: calc(18px * var(--scale)) calc(26px * var(--scale));
+        margin-bottom: calc(16px * var(--scale));
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 18px; flex-wrap: wrap;
     }
     h1 {
         font-family: 'Jua', sans-serif;
-        font-size: calc(38px * var(--scale));
-        font-weight: 400; letter-spacing: -.01em;
+        font-size: calc(48px * var(--scale));
+        font-weight: 400; letter-spacing: -.02em; line-height: 1.1;
+    }
+    .tagline {
+        display: inline-block; margin-top: calc(9px * var(--scale));
+        background: linear-gradient(90deg, #FFF3CE, #FFE09A);
+        color: #8A5209; font-weight: 700;
+        font-size: calc(19px * var(--scale));
+        padding: calc(7px * var(--scale)) calc(18px * var(--scale));
+        border-radius: 999px;
     }
     .period {
         font-family: 'Jua', sans-serif;
-        font-size: calc(20px * var(--scale));
-        color: #4A6490;
-    }
-    .tagline {
-        font-size: calc(15px * var(--scale));
-        color: #4A6490; margin: 4px 0 18px;
+        font-size: calc(22px * var(--scale));
+        color: #fff; background: var(--ink);
+        padding: calc(9px * var(--scale)) calc(20px * var(--scale));
+        border-radius: 999px; white-space: nowrap;
     }
 
     .grades {
@@ -108,10 +117,16 @@
     }
     .num small { display: block; font-size: calc(12px * var(--scale)); color: var(--mute); }
 
-    /* 1등 — 금색. 과감한 건 여기 한 곳뿐이고, 키는 다른 줄과 같게 둡니다. */
-    .row.first { background: linear-gradient(90deg, #FFF3CE, #FFE6A0); }
-    .row.first .rank { color: #B45309; }
-    .row.first .num b { color: #B45309; }
+    /* 1·2·3등. 1등이 가장 세고 아래로 갈수록 옅어져서, 눈이 금색에 먼저 갑니다. */
+    .row.first  { background: linear-gradient(90deg, #FFF0C2, #FFE092); }
+    .row.first  .rank, .row.first  .num b { color: #A64B06; }
+    .row.first  .cls { font-size: calc(27px * var(--scale)); }
+
+    .row.second { background: linear-gradient(90deg, #F4F8FD, #E3EBF5); }
+    .row.second .rank, .row.second .num b { color: #4A6490; }
+
+    .row.third  { background: linear-gradient(90deg, #FCF4EA, #F3E2CD); }
+    .row.third  .rank, .row.third  .num b { color: #9A6B38; }
 
     /* 지각이 하나도 없는 반 */
     .row.zero .dots::after {
@@ -129,6 +144,15 @@
         color: #1F8F67; background: #E6FAF2;
         padding: 10px 18px;
     }
+
+    .fs {
+        position: fixed; right: 14px; top: 14px; z-index: 50;
+        background: rgba(255,255,255,.9); border: 1px solid #CBDCF0;
+        color: #3A5A8C; border-radius: 11px;
+        padding: 9px 13px; font-size: 17px; cursor: pointer;
+        opacity: .32; transition: opacity .2s;
+    }
+    .fs:hover, .fs:focus-visible { opacity: 1; }
 
     .msg {
         background: var(--card); border-radius: 16px; padding: 30px;
@@ -158,11 +182,15 @@
 </head>
 <body>
 
-<div class="top">
-    <h1 id="title">지각 제로 챌린지</h1>
+<button class="fs" id="fsBtn" onclick="goFull()" title="전체화면 (F11 로도 됩니다)">⛶</button>
+
+<div class="hero">
+    <div>
+        <h1 id="title">지각 제로 챌린지</h1>
+        <div class="tagline" id="tagline"></div>
+    </div>
     <div class="period" id="period"></div>
 </div>
-<p class="tagline" id="tagline"></p>
 
 <div id="board"><div class="msg">불러오는 중…</div></div>
 <p class="foot" id="foot"></p>
@@ -275,7 +303,7 @@ function render(board, at, fresh, warn) {
 
     const tag = document.getElementById('tagline');
     tag.textContent = cfg.tagline || '';
-    tag.style.display = cfg.tagline ? 'block' : 'none';
+    tag.style.display = cfg.tagline ? 'inline-block' : 'none';
 
     document.getElementById('period').textContent =
         (!cfg.from && !cfg.to) ? '전체 기간'
@@ -313,10 +341,14 @@ function render(board, at, fresh, warn) {
                 : '아직 모든 반이 ' + rows[0][by] + (by === 'count' ? '번' : '명') + '으로 같습니다') + '</div>'
             : '';
 
+        // 반이 적은 학년에서 꼴찌에게 동메달이 붙으면 이상하니,
+        // 2·3등 강조는 반이 다섯 개 이상일 때만 합니다.
+        const podium = !allTied && rows.length >= 5;
+
         return '<section class="grade">' +
             '<div class="name">' + g.grade + '학년 <span>지각 ' + g.total + '번</span></div>' +
             note +
-            rows.map(function (r) { return rowHtml(r, by, allTied); }).join('') +
+            rows.map(function (r) { return rowHtml(r, by, allTied, podium); }).join('') +
         '</section>';
     }).join('') + '</div>';
 
@@ -359,17 +391,23 @@ function fit() {
     }
 }
 
-function rowHtml(r, by, allTied) {
+const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+function rowHtml(r, by, allTied, podium) {
     const n = r[by];
     const first = (r.rank === 1) && !allTied;
+
+    // 1·2·3등 칸. 꼴찌 줄에는 붙이지 않습니다.
+    const place = (podium && r.rank <= 3) ? r.rank : 0;
+    const band  = first ? ' first' : (place === 2 ? ' second' : (place === 3 ? ' third' : ''));
 
     const shown = Math.min(n, MAX_DOTS);
     let dots = '';
     for (let k = 0; k < shown; k++) dots += '<i></i>';
     if (n > MAX_DOTS) dots += '<span class="more">+' + (n - MAX_DOTS) + '</span>';
 
-    return '<div class="row' + (first ? ' first' : '') + (n === 0 ? ' zero' : '') + '">' +
-               '<div class="rank">' + (first ? '🥇' : r.rank) + '</div>' +
+    return '<div class="row' + band + (n === 0 ? ' zero' : '') + '">' +
+               '<div class="rank">' + (place ? MEDAL[place] : r.rank) + '</div>' +
                '<div class="cls">' + r.cls + '반' + (first ? ' <span class="pizza">🍕</span>' : '') + '</div>' +
                '<div class="dots" aria-label="지각 ' + r.count + '번">' + dots + '</div>' +
                '<div class="num"><b>' + n + '</b>' +
@@ -390,6 +428,27 @@ function esc(v) {
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+
+// ============================================================
+// 전체화면
+// 브라우저는 사용자가 누르지 않으면 전체화면을 허락하지 않습니다.
+// 그래서 한 번 누르는 단추로 둡니다. (키보드 F11 도 같은 일을 합니다)
+// ============================================================
+function goFull() {
+    const el = document.documentElement;
+    if (document.fullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen();
+    } else if (el.requestFullscreen) {
+        el.requestFullscreen().catch(function () { /* 막혀 있으면 그냥 둡니다 */ });
+    } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+    }
+}
+
+document.addEventListener('fullscreenchange', function () {
+    document.getElementById('fsBtn').style.display = document.fullscreenElement ? 'none' : '';
+    setTimeout(fit, 200);     // 화면 크기가 바뀌었으니 다시 맞춥니다
+});
 
 // 인터넷이 잠깐 끊겨도 화면이 꺼지지 않게 해 줍니다.
 if ('serviceWorker' in navigator) {
