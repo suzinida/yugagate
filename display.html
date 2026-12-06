@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지각 제로 챌린지</title>
+<meta name="theme-color" content="#DCEEFF">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --sky:   #DCEEFF;   /* 아침 하늘 — 바탕 */
+        --ink:   #23304A;   /* 남색 — 글자 */
+        --leaf:  #34C98B;   /* 민트 — 지각 0 */
+        --coral: #FF6B6B;   /* 산호 — 지각 한 건 */
+        --mute:  #7D8CA3;
+        --card:  #FFFFFF;
+        --scale: 1.1;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif;
+        background: var(--sky);
+        color: var(--ink);
+        line-height: 1.5;
+        padding: 22px 26px 26px;
+        min-height: 100vh;
+        /* 아침 해가 왼쪽 위에서 떠오르는 느낌 */
+        background-image: radial-gradient(900px 420px at 12% -8%, #FFF2CE 0%, rgba(255,242,206,0) 62%);
+        background-attachment: fixed;
+    }
+
+    .top {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 16px; flex-wrap: wrap;
+    }
+    h1 {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(38px * var(--scale));
+        font-weight: 400; letter-spacing: -.01em;
+    }
+    .period {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(20px * var(--scale));
+        color: #4A6490;
+    }
+    .tagline {
+        font-size: calc(15px * var(--scale));
+        color: #4A6490; margin: 4px 0 18px;
+    }
+
+    .grades {
+        display: grid; gap: calc(18px * var(--scale));
+        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+        align-items: start;
+    }
+
+    .grade { background: var(--card); border-radius: 18px; overflow: hidden; }
+
+    .grade > .name {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(23px * var(--scale));
+        padding: 13px 18px 11px;
+        background: var(--ink); color: #fff;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    }
+    .grade > .name span { font-family: 'Noto Sans KR'; font-size: calc(13px * var(--scale)); opacity: .72; }
+
+    .row {
+        display: grid;
+        grid-template-columns: calc(46px * var(--scale)) calc(104px * var(--scale)) 1fr auto;
+        align-items: center; gap: 10px;
+        padding: 9px 18px;
+        border-top: 1px solid #EEF4FB;
+    }
+    .row:first-of-type { border-top: none; }
+
+    .rank {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(22px * var(--scale));
+        color: var(--mute); text-align: center;
+    }
+    .cls {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(25px * var(--scale));
+        white-space: nowrap;
+    }
+
+    /* 지각 한 건 = 점 하나. 멀리서도 길이로 읽힙니다. */
+    .dots { display: flex; flex-wrap: wrap; gap: calc(4px * var(--scale)); align-content: center; }
+    .dots i {
+        width: calc(12px * var(--scale)); height: calc(12px * var(--scale));
+        border-radius: 50%; background: var(--coral); display: block;
+    }
+    .dots .more {
+        font-size: calc(13px * var(--scale)); color: var(--coral);
+        font-weight: 700; align-self: center;
+    }
+
+    .num { text-align: right; white-space: nowrap; }
+    .num b {
+        font-family: 'Jua', sans-serif; font-weight: 400;
+        font-size: calc(25px * var(--scale));
+    }
+    .num small { display: block; font-size: calc(12px * var(--scale)); color: var(--mute); }
+
+    /* 1등 — 금색. 과감한 건 여기 한 곳뿐이고, 키는 다른 줄과 같게 둡니다. */
+    .row.first { background: linear-gradient(90deg, #FFF3CE, #FFE6A0); }
+    .row.first .rank { color: #B45309; }
+    .row.first .num b { color: #B45309; }
+
+    /* 지각이 하나도 없는 반 */
+    .row.zero .dots::after {
+        content: '완벽!';
+        font-family: 'Jua', sans-serif;
+        font-size: calc(16px * var(--scale));
+        color: var(--leaf);
+    }
+
+    .pizza { font-size: calc(21px * var(--scale)); }
+
+    .tied {
+        font-family: 'Jua', sans-serif;
+        font-size: calc(17px * var(--scale));
+        color: #1F8F67; background: #E6FAF2;
+        padding: 10px 18px;
+    }
+
+    .msg {
+        background: var(--card); border-radius: 16px; padding: 30px;
+        text-align: center; color: var(--mute); font-size: 16px;
+    }
+    .foot {
+        margin-top: 14px; text-align: center;
+        font-size: calc(12px * var(--scale)); color: #6E86AB;
+    }
+    .stale {
+        display: inline-block; margin-left: 8px;
+        background: #FFE4E4; color: #9B2C2C;
+        border-radius: 999px; padding: 3px 11px; font-weight: 700;
+    }
+
+    /* 한 번만 일어나는 움직임: 아래에서 위로, 1등이 가장 늦게 올라옵니다 */
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .anim .row { animation: rise .42s cubic-bezier(.22,.9,.3,1) both; }
+    @media (prefers-reduced-motion: reduce) { .anim .row { animation: none; } }
+
+    @media (max-width: 760px) {
+        body { padding: 16px 12px 28px; }
+        .grades { grid-template-columns: 1fr; }
+        .row { grid-template-columns: 40px 86px 1fr auto; padding: 9px 14px; gap: 9px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="top">
+    <h1 id="title">지각 제로 챌린지</h1>
+    <div class="period" id="period"></div>
+</div>
+<p class="tagline" id="tagline"></p>
+
+<div id="board"><div class="msg">불러오는 중…</div></div>
+<p class="foot" id="foot"></p>
+
+<script>
+// ============================================================
+// 지각 제로 챌린지 — 보여주기 전용 화면
+//
+// 설정은 전부 스프레드시트의 "화면설정" 시트에 있습니다.
+// 제목, 안내문구, 기간, 순위 기준, 새로고침 간격을 거기서 고치세요.
+// 이 화면은 기록을 바꾸지 않습니다. 읽기만 합니다.
+//
+// 웹앱 주소가 바뀌면 아래 한 줄만 고치면 됩니다.
+// ============================================================
+const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3hYyq667RuURtXLKliCV73C70s4tKeLW0u3oS3cvqM/exec';
+
+const NEED = 3.4;              // 화면설정을 읽어 주는 버전
+const MAX_DOTS = 26;           // 점은 이만큼까지 찍고 나머지는 숫자로
+const LAST = 'sgm.board.v2';   // 마지막 화면 — 인터넷이 끊겨도 빈 화면이 되지 않게
+
+let timer = null;
+
+// ============================================================
+// 서버에서 읽기
+// ============================================================
+async function call(payload, ms) {
+    const stop  = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const t = setTimeout(function () { if (stop) stop.abort(); }, ms || 25000);
+
+    let res;
+    try {
+        res = await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+            signal: stop ? stop.signal : undefined
+        });
+    } catch (e) {
+        throw new Error(e && e.name === 'AbortError'
+            ? '서버가 응답하지 않습니다.' : '인터넷에 연결되지 않았습니다.');
+    } finally {
+        clearTimeout(t);
+    }
+
+    const text = await res.text();
+    let json;
+    try { json = JSON.parse(text); }
+    catch (e) { throw new Error('서버 주소를 확인해 주세요.'); }
+
+    if (!(parseFloat(json.version) >= NEED)) {
+        throw new Error('서버가 아직 준비되지 않았습니다 (버전 ' + (json.version || '없음') +
+                        '). Code.gs 를 ' + NEED + ' 로 다시 배포해 주세요.');
+    }
+    if (!json.success) throw new Error(json.message || '불러오지 못했습니다.');
+    return json;
+}
+
+function lsGet(k, d) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }
+    catch (e) { return d; }
+}
+function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 무시 */ }
+}
+
+// ============================================================
+// 시작 — 지난번 화면을 먼저 띄우고, 새 자료로 갈아끼웁니다
+// ============================================================
+window.addEventListener('load', function () {
+    const last = lsGet(LAST, null);
+    if (last) render(last.board, last.at, false);
+    load();
+});
+
+window.addEventListener('resize', fit);
+
+async function load() {
+    try {
+        const r = await call({ action: 'getBoard' });
+        const at = Date.now();
+        lsSet(LAST, { board: r.data, at: at });
+        render(r.data, at, true);
+        schedule(r.data.config);
+    } catch (e) {
+        const last = lsGet(LAST, null);
+        if (last) render(last.board, last.at, false, e.message);
+        else document.getElementById('board').innerHTML =
+            '<div class="msg">' + esc(e.message) + '</div>';
+        schedule(last && last.board ? last.board.config : null);
+    }
+}
+
+// 새로고침 간격도 화면설정 시트에서 가져옵니다.
+function schedule(config) {
+    const min = (config && config.refreshMin) ? config.refreshMin : 5;
+    clearTimeout(timer);
+    timer = setTimeout(load, min * 60000);
+}
+
+// ============================================================
+// 그리기
+// ============================================================
+function render(board, at, fresh, warn) {
+    const cfg = (board && board.config) || {};
+    const by  = (cfg.by === 'students') ? 'students' : 'count';
+
+    document.title = cfg.title || '지각 제로 챌린지';
+    document.getElementById('title').textContent = cfg.title || '지각 제로 챌린지';
+
+    const tag = document.getElementById('tagline');
+    tag.textContent = cfg.tagline || '';
+    tag.style.display = cfg.tagline ? 'block' : 'none';
+
+    document.getElementById('period').textContent =
+        (!cfg.from && !cfg.to) ? '전체 기간'
+        : (pretty(cfg.from) || '처음') + ' ~ ' + (pretty(cfg.to) || '오늘');
+
+    const grades = (board && board.grades) || [];
+    const box = document.getElementById('board');
+
+    if (grades.length === 0) {
+        box.innerHTML = '<div class="msg">학생명단이 비어 있습니다.</div>';
+        return;
+    }
+
+    box.innerHTML = '<div class="grades">' + grades.map(function (g) {
+        const rows = (g.rows || []).slice();
+
+        // 적을수록 앞. 같으면 반 번호 순.
+        rows.sort(function (a, b) {
+            const d = a[by] - b[by];
+            return d !== 0 ? d : a.cls - b.cls;
+        });
+
+        // 같은 점수면 같은 등수 (공동 1등이면 둘 다 1등)
+        let rank = 0, prev = null;
+        rows.forEach(function (r, i) {
+            if (prev === null || r[by] !== prev) { rank = i + 1; prev = r[by]; }
+            r.rank = rank;
+        });
+
+        // 모든 반이 같으면 금색을 쓰지 않습니다. 전부 금색이면 강조가 아니라 소음입니다.
+        const allTied = rows.length > 1 && rows[0][by] === rows[rows.length - 1][by];
+        const note = allTied
+            ? '<div class="tied">' + (rows[0][by] === 0
+                ? '모든 반 지각 0! 👏'
+                : '아직 모든 반이 ' + rows[0][by] + (by === 'count' ? '번' : '명') + '으로 같습니다') + '</div>'
+            : '';
+
+        return '<section class="grade">' +
+            '<div class="name">' + g.grade + '학년 <span>지각 ' + g.total + '번</span></div>' +
+            note +
+            rows.map(function (r) { return rowHtml(r, by, allTied); }).join('') +
+        '</section>';
+    }).join('') + '</div>';
+
+    if (fresh) {
+        box.classList.add('anim');
+        box.querySelectorAll('.grade').forEach(function (sec) {
+            const rs = sec.querySelectorAll('.row');
+            rs.forEach(function (el, i) {
+                el.style.animationDelay = ((rs.length - 1 - i) * 50) + 'ms';
+            });
+        });
+    }
+
+    fit();
+
+    const ago = Math.round((Date.now() - at) / 60000);
+    document.getElementById('foot').innerHTML = warn
+        ? esc(warn) + '<span class="stale">' + (ago < 1 ? '방금' : ago + '분 전') + ' 자료</span>'
+        : '마지막 갱신 ' +
+          new Date(at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) +
+          ' · ' + ((cfg.refreshMin || 5) + '분마다 저절로 새로 고쳐집니다');
+}
+
+// 한 학년이 11~12반이라 그냥 두면 TV 아래쪽이 잘립니다.
+// 화면 높이에 들어올 때까지 글자와 줄 높이를 조금씩 줄입니다. (좁은 화면은 그냥 넘깁니다)
+function fit() {
+    if (window.innerWidth < 1000) {
+        document.body.style.removeProperty('--scale');
+        return;
+    }
+    let s = 1.25;
+    document.body.style.setProperty('--scale', s.toFixed(2));
+
+    for (let i = 0; i < 30; i++) {
+        if (document.body.scrollHeight <= window.innerHeight) break;
+        s -= 0.035;
+        if (s < 0.62) s = 0.62;
+        document.body.style.setProperty('--scale', s.toFixed(2));
+        if (s <= 0.62) break;
+    }
+}
+
+function rowHtml(r, by, allTied) {
+    const n = r[by];
+    const first = (r.rank === 1) && !allTied;
+
+    const shown = Math.min(n, MAX_DOTS);
+    let dots = '';
+    for (let k = 0; k < shown; k++) dots += '<i></i>';
+    if (n > MAX_DOTS) dots += '<span class="more">+' + (n - MAX_DOTS) + '</span>';
+
+    return '<div class="row' + (first ? ' first' : '') + (n === 0 ? ' zero' : '') + '">' +
+               '<div class="rank">' + (first ? '🥇' : r.rank) + '</div>' +
+               '<div class="cls">' + r.cls + '반' + (first ? ' <span class="pizza">🍕</span>' : '') + '</div>' +
+               '<div class="dots" aria-label="지각 ' + r.count + '번">' + dots + '</div>' +
+               '<div class="num"><b>' + n + '</b>' +
+                   '<small>' + (by === 'count' ? r.students + '명' : r.count + '번') + '</small>' +
+               '</div>' +
+           '</div>';
+}
+
+function pretty(d) {
+    if (!d) return '';
+    const p = String(d).split('-');
+    if (p.length < 3) return String(d);
+    return (+p[1]) + '월 ' + (+p[2]) + '일';
+}
+
+function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// 인터넷이 잠깐 끊겨도 화면이 꺼지지 않게 해 줍니다.
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 안 되면 넘어갑니다 */ });
+}
+</script>
+</body>
+</html>
