@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지각 입력</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+        background: #f5f5f5; color: #333; line-height: 1.5;
+        padding: 16px 14px 90px;
+        max-width: 760px; margin: 0 auto;
+    }
+
+    header { margin-bottom: 16px; }
+    h1 { font-size: 22px; font-weight: 600; margin-bottom: 10px; }
+    h2 { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
+
+    .datebar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        background: #378ADD; color: #fff;
+        padding: 10px 14px; border-radius: 8px;
+        font-size: 14px; font-weight: 600;
+    }
+    .datebar input {
+        border: none; border-radius: 6px; padding: 6px 8px;
+        font-size: 14px; font-family: inherit; color: #333;
+    }
+
+    .card {
+        background: #fff; border: 1px solid #ddd; border-radius: 10px;
+        padding: 16px; margin-bottom: 14px;
+    }
+    .note { color: #666; font-size: 13px; margin-bottom: 12px; }
+
+    button {
+        border: none; border-radius: 8px; cursor: pointer;
+        font-size: 15px; font-weight: 600; font-family: inherit;
+        background: #378ADD; color: #fff; padding: 12px 16px;
+    }
+    button:active { transform: scale(.98); }
+    button:disabled { opacity: .5; }
+    button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    .ghost { background: #eef2f7; color: #334155; }
+    .wide { width: 100%; }
+
+    /* 학년 */
+    .grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .gbtn {
+        padding: 20px 8px; font-size: 18px;
+        background: #fff; color: #334155; border: 2px solid #ddd;
+    }
+    .gbtn.on { background: #378ADD; color: #fff; border-color: #378ADD; }
+
+    /* 반 */
+    .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+    .cbtn {
+        padding: 16px 6px; font-size: 16px; line-height: 1.3;
+        background: #fff; color: #334155; border: 2px solid #ddd;
+    }
+    .cbtn small { display: block; font-size: 11px; font-weight: 600; margin-top: 5px; color: #94a3b8; }
+    .cbtn.done { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+    .cbtn.done small { color: #059669; }
+
+    /* 명단 */
+    .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 9px; }
+    .rs {
+        background: #fff; border: 2px solid #ddd; border-radius: 9px;
+        padding: 12px 4px; text-align: center; cursor: pointer;
+        font-size: 14px; font-weight: 600; color: #334155; line-height: 1.3;
+        user-select: none;
+    }
+    .rs .no { display: block; font-size: 11px; color: #94a3b8; font-weight: 400; }
+    .rs.on { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .rs.on .no { color: #b45309; }
+    .rs.off { background: #f1f5f9; border-color: #e2e8f0; color: #a5b0bd; cursor: default; }
+    .rs.off .no { color: #cbd5e1; }
+
+    .head {
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+
+    .savebar {
+        position: sticky; bottom: 0; z-index: 20;
+        background: #fff; border-top: 1px solid #e2e8f0;
+        margin: 14px -16px -16px; padding: 12px 16px;
+        display: flex; align-items: center; gap: 12px;
+        border-radius: 0 0 10px 10px;
+    }
+    .savebar .cnt { font-size: 15px; font-weight: 600; color: #92400e; white-space: nowrap; }
+    .savebar button { flex: 1; }
+
+    .status {
+        padding: 11px 12px; border-radius: 8px; font-size: 13px;
+        background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af;
+    }
+    .status.good { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .status.bad  { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .status.warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+
+    .empty { color: #94a3b8; text-align: center; padding: 22px 10px; font-size: 13px; }
+
+    .modal {
+        display: none; position: fixed; inset: 0; z-index: 100;
+        background: rgba(0,0,0,.5); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.on { display: flex; }
+    .modal .box { background: #fff; border-radius: 10px; padding: 22px; width: 100%; max-width: 420px; }
+    .modal p { margin: 12px 0 18px; color: #444; white-space: pre-line; font-size: 14px; }
+    .modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .toast {
+        position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%);
+        background: #111; color: #fff; padding: 12px 18px; border-radius: 9px;
+        font-size: 14px; font-weight: 600; z-index: 200; max-width: 92%;
+        display: none; text-align: center;
+    }
+    .toast.on { display: block; }
+    .toast.bad { background: #b91c1c; }
+    .toast.warn { background: #b45309; }
+
+    .queuebar {
+        position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 150;
+        background: #b45309; color: #fff; padding: 12px;
+        border-radius: 999px; font-size: 14px; display: none;
+    }
+    .queuebar.on { display: block; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🕗 지각 입력</h1>
+    <div class="datebar">
+        <span>날짜</span>
+        <input type="date" id="date" onchange="onDate()">
+        <span id="dayName"></span>
+    </div>
+</header>
+
+<div class="card">
+    <div id="loadStatus" class="status">명단을 불러오는 중…</div>
+</div>
+
+<div class="card" id="gradeCard" style="display:none;">
+    <h2>학년</h2>
+    <div class="grades" id="grades"></div>
+</div>
+
+<div class="card" id="classCard" style="display:none;">
+    <div class="head">
+        <h2 id="classTitle">반</h2>
+        <button class="ghost" onclick="reloadStatus()">현황 새로 고침</button>
+    </div>
+    <p class="note">초록색은 오늘 입력이 끝난 반입니다. 1반부터 차례로 누르세요.</p>
+    <div class="classes" id="classes"></div>
+</div>
+
+<div class="card" id="rosterCard" style="display:none;">
+    <div class="head">
+        <h2 id="rosterTitle"></h2>
+        <button class="ghost" onclick="backToClasses()">← 반 목록</button>
+    </div>
+
+    <div id="rosterNote"></div>
+
+    <div style="margin:12px 0;">
+        <label for="nums" style="display:block; font-size:12px; color:#666; font-weight:600; margin-bottom:5px;">
+            번호로 빠르게 (띄어쓰기나 쉼표)
+        </label>
+        <input type="text" id="nums" placeholder="예: 3 7 15" autocomplete="off"
+               inputmode="numeric" oninput="onNums()"
+               style="width:100%; padding:11px; border:1px solid #ddd; border-radius:8px; font-size:15px; font-family:inherit;">
+    </div>
+
+    <div class="roster" id="roster"></div>
+
+    <div class="savebar">
+        <span class="cnt" id="cnt">0명</span>
+        <button class="ghost" style="flex:0 0 auto;" onclick="clearPick()">지우기</button>
+        <button onclick="askSave()">저장</button>
+    </div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="box">
+        <h2 id="mTitle">확인</h2>
+        <p id="mText"></p>
+        <div class="row">
+            <button class="ghost" onclick="closeModal()">취소</button>
+            <button id="mOk" onclick="runModal()">저장</button>
+        </div>
+    </div>
+</div>
+
+<button class="queuebar" id="queueBar" onclick="flushQueue(false)"></button>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 지각 입력 전용 페이지 (전교회장단용)
+// 이 페이지에는 지각 입력 기능만 있습니다.
+// 지도내역 조회·완료 처리·설정은 들어 있지 않습니다.
+//
+// 웹앱 주소가 바뀌면 아래 한 줄만 고치면 됩니다.
+// ============================================================
+const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3hYyq667RuURtXLKliCV73C70s4tKeLW0u3oS3cvqM/exec';
+
+const NEED_VERSION = 3.3;      // 이 버전부터 반별 현황을 한 번에 받아옵니다
+const SOURCE = '회장단';
+
+// 선생님 앱과 섞이지 않도록 저장 칸을 따로 씁니다.
+const LS = {
+    students: 'sgm.late.students.v1',
+    queue:    'sgm.late.queue.v1'
+};
+
+// ============================================================
+// 상태
+// ============================================================
+let students = [];
+let done     = {};             // { "3-2": {numbers:[...], council:n} }
+let grade    = null;
+let cls      = null;
+let pick     = new Set();
+let queue    = [];
+let modalAction = null;
+let serverVersion = '';
+let flushing = false;
+let flushAt  = 0;
+
+// ============================================================
+// 저장소
+// ============================================================
+function lsGet(k, d) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }
+    catch (e) { return d; }
+}
+function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 무시 */ }
+}
+
+// ============================================================
+// 서버 통신
+// Content-Type 은 text/plain 이어야 합니다. application/json 으로 보내면
+// 브라우저가 사전 요청을 보내는데 앱스크립트가 그걸 처리하지 못합니다.
+// ============================================================
+async function call(payload, ms) {
+    const limit = ms || 20000;
+    const stop  = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = setTimeout(function () { if (stop) stop.abort(); }, limit);
+
+    let res;
+    try {
+        res = await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+            signal: stop ? stop.signal : undefined
+        });
+    } catch (e) {
+        throw soft(e && e.name === 'AbortError'
+            ? '서버가 응답하지 않습니다. 잠시 뒤 다시 해 보세요.'
+            : '인터넷에 연결되지 않았습니다.');
+    } finally {
+        clearTimeout(timer);
+    }
+
+    const text = await res.text();
+    let json;
+    try { json = JSON.parse(text); }
+    catch (e) { throw soft('서버 주소가 잘못됐거나 로그인 화면이 떴습니다. 선생님께 알려 주세요.'); }
+
+    if (json.version) serverVersion = json.version;
+
+    if (!(parseFloat(json.version) >= NEED_VERSION)) {
+        throw soft('서버가 아직 준비되지 않았습니다 (버전 ' + (json.version || '없음') +
+                   '). 선생님께 Code.gs 를 ' + NEED_VERSION + ' 으로 다시 배포해 달라고 전해 주세요.');
+    }
+
+    if (!json.success) {
+        const err = new Error(json.message || '처리하지 못했습니다.');
+        err.permanent = true;
+        throw err;
+    }
+    return json;
+}
+
+// 나중에 다시 해 보면 되는 오류
+function soft(msg) {
+    const e = new Error(msg);
+    e.permanent = false;
+    return e;
+}
+
+// ============================================================
+// 시작
+// ============================================================
+window.addEventListener('load', function () {
+    const d = document.getElementById('date');
+    d.value = today();
+    showDayName();
+
+    queue    = lsGet(LS.queue, []);
+    students = lsGet(LS.students, []);
+
+    if (students.length) {
+        renderGrades();
+        setStatus('good', '학생 ' + students.length + '명 준비됨 · 최신 명단 확인 중…');
+    }
+
+    start();
+    renderQueue();
+
+    setInterval(function () { if (queue.length) flushQueue(true); }, 60000);
+    window.addEventListener('online', function () { flushQueue(true); });
+});
+
+async function start() {
+    try {
+        const r = await call({ action: 'getStudents' });
+        const list = r.data || [];
+        if (!list.length) return setStatus('bad', '학생명단이 비어 있습니다. 선생님께 알려 주세요.');
+
+        students = list;
+        lsSet(LS.students, students);
+        renderGrades();
+        setStatus('good', '학생 ' + students.length + '명 준비됨');
+
+        await reloadStatus(true);
+        if (queue.length) flushQueue(true);
+
+    } catch (e) {
+        setStatus(students.length ? 'warn' : 'bad',
+            students.length ? '저장된 명단으로 씁니다. (' + e.message + ')' : e.message);
+    }
+}
+
+function setStatus(kind, text) {
+    const el = document.getElementById('loadStatus');
+    el.className = 'status' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+}
+
+// ============================================================
+// 그날 어느 반이 입력됐는지
+// ============================================================
+async function reloadStatus(quiet) {
+    try {
+        const r = await call({ action: 'lateOfDate', date: dateValue() });
+        done = (r.data && r.data.classes) || {};
+        renderClasses();
+        renderRoster();
+        if (!quiet) toast('현황을 새로 불러왔습니다.');
+    } catch (e) {
+        if (!quiet) toast(e.message, true);
+    }
+}
+
+// ============================================================
+// 날짜
+// ============================================================
+function dateValue() {
+    const v = document.getElementById('date').value;
+    return v || today();
+}
+
+function onDate() {
+    showDayName();
+    done = {};
+    pick = new Set();
+    cls  = null;
+    document.getElementById('rosterCard').style.display = 'none';
+    renderClasses();
+    reloadStatus(true);
+}
+
+function showDayName() {
+    const v = dateValue().split('-');
+    const d = new Date(+v[0], +v[1] - 1, +v[2]);
+    const days = ['(일)', '(월)', '(화)', '(수)', '(목)', '(금)', '(토)'];
+    document.getElementById('dayName').textContent = days[d.getDay()];
+}
+
+// ============================================================
+// 학년
+// ============================================================
+function renderGrades() {
+    const list = [...new Set(students.map(function (s) { return s.grade; }))]
+                 .sort(function (a, b) { return a - b; });
+
+    document.getElementById('gradeCard').style.display = list.length ? 'block' : 'none';
+    document.getElementById('grades').innerHTML = list.map(function (g) {
+        return '<button class="gbtn' + (grade === g ? ' on' : '') + '" onclick="pickGrade(' + g + ')">' +
+               g + '학년</button>';
+    }).join('');
+}
+
+function pickGrade(g) {
+    grade = g;
+    cls   = null;
+    pick  = new Set();
+    document.getElementById('rosterCard').style.display = 'none';
+    renderGrades();
+    renderClasses();
+    document.getElementById('classCard').scrollIntoView({ block: 'start' });
+}
+
+// ============================================================
+// 반
+// ============================================================
+function renderClasses() {
+    const card = document.getElementById('classCard');
+    if (!grade) { card.style.display = 'none'; return; }
+
+    card.style.display = 'block';
+    document.getElementById('classTitle').textContent = grade + '학년 — 반 고르기';
+
+    const list = [...new Set(students.filter(function (s) { return s.grade === grade; })
+                                     .map(function (s) { return s.class; }))]
+                 .sort(function (a, b) { return a - b; });
+
+    document.getElementById('classes').innerHTML = list.map(function (c) {
+        const d = done[grade + '-' + c];
+        const n = d ? d.numbers.length : 0;
+        return '<button class="cbtn' + (n ? ' done' : '') + '" onclick="openClass(' + c + ')">' +
+                   c + '반' +
+                   '<small>' + (n ? '✓ ' + n + '명' : '아직') + '</small>' +
+               '</button>';
+    }).join('');
+}
+
+function backToClasses() {
+    cls  = null;
+    pick = new Set();
+    document.getElementById('rosterCard').style.display = 'none';
+    document.getElementById('classCard').scrollIntoView({ block: 'start' });
+}
+
+// ============================================================
+// 명단
+// ============================================================
+function openClass(c) {
+    cls  = c;
+    pick = new Set();
+    document.getElementById('nums').value = '';
+    renderRoster();
+    document.getElementById('rosterCard').scrollIntoView({ block: 'start' });
+}
+
+function classList() {
+    return students.filter(function (s) { return s.grade === grade && s.class === cls; })
+                   .sort(function (a, b) { return a.number - b.number; });
+}
+
+function takenMap() {
+    const d = done[grade + '-' + cls];
+    const m = {};
+    if (d) d.numbers.forEach(function (n) { m[n] = true; });
+    return m;
+}
+
+function renderRoster() {
+    const card = document.getElementById('rosterCard');
+    if (cls === null) { card.style.display = 'none'; return; }
+
+    card.style.display = 'block';
+    document.getElementById('rosterTitle').textContent = grade + '학년 ' + cls + '반';
+
+    const list  = classList();
+    const taken = takenMap();
+    const n     = Object.keys(taken).length;
+
+    document.getElementById('rosterNote').innerHTML = n
+        ? '<div class="status warn">이미 ' + n + '명이 입력돼 있습니다. 회색 칸은 다시 누를 수 없습니다.</div>'
+        : '';
+
+    document.getElementById('roster').innerHTML = list.map(function (s) {
+        if (taken[s.number]) {
+            return '<div class="rs off"><span class="no">' + s.number + '번</span>' + esc(s.name) + '</div>';
+        }
+        return '<div class="rs' + (pick.has(s.number) ? ' on' : '') +
+               '" onclick="toggle(' + s.number + ')">' +
+               '<span class="no">' + s.number + '번</span>' + esc(s.name) + '</div>';
+    }).join('');
+
+    updateCount();
+}
+
+function toggle(n) {
+    if (takenMap()[n]) return;
+    pick.has(n) ? pick.delete(n) : pick.add(n);
+    document.getElementById('nums').value = sorted().join(' ');
+    paintCells();
+}
+
+function onNums() {
+    const taken = takenMap();
+    const inClass = {};
+    classList().forEach(function (s) { inClass[s.number] = true; });
+
+    pick = new Set();
+    String(document.getElementById('nums').value).split(/[^0-9]+/).forEach(function (p) {
+        const n = parseInt(p, 10);
+        if (n && inClass[n] && !taken[n]) pick.add(n);
+    });
+    paintCells();
+}
+
+// 칸 색만 고쳐 칠합니다. 전체를 다시 그리면 입력 중인 칸이 흔들립니다.
+function paintCells() {
+    const cells = document.querySelectorAll('#roster .rs');
+    const list  = classList();
+    cells.forEach(function (el, i) {
+        const s = list[i];
+        if (!s || el.classList.contains('off')) return;
+        el.classList.toggle('on', pick.has(s.number));
+    });
+    updateCount();
+}
+
+function updateCount() {
+    document.getElementById('cnt').textContent = pick.size + '명';
+}
+
+function clearPick() {
+    pick = new Set();
+    document.getElementById('nums').value = '';
+    paintCells();
+}
+
+function sorted() {
+    return [...pick].sort(function (a, b) { return a - b; });
+}
+
+// ============================================================
+// 저장
+// ============================================================
+function askSave() {
+    if (cls === null) return;
+    if (pick.size === 0) return toast('지각한 학생을 누르세요.', true);
+
+    const nums = sorted();
+    const names = nums.map(function (n) {
+        const s = classList().find(function (x) { return x.number === n; });
+        return s ? (n + '번 ' + s.name) : (n + '번');
+    });
+    const preview = names.length > 8
+        ? names.slice(0, 8).join(', ') + ' 외 ' + (names.length - 8) + '명'
+        : names.join(', ');
+
+    openModal('지각 저장',
+        dateValue() + ' · ' + grade + '학년 ' + cls + '반\n' +
+        nums.length + '명\n\n' + preview,
+        function () { save(nums); });
+}
+
+async function save(nums) {
+    const payload = {
+        date: dateValue(),
+        grade: grade,
+        class: cls,
+        numbers: nums,
+        source: SOURCE
+    };
+
+    try {
+        const r = await call(Object.assign({ action: 'saveLateBatch' }, payload), 30000);
+        const d = r.data || {};
+        markDone(payload, (d.saved || []).concat(d.skipped || []));
+
+        toast((d.skipped || []).length
+            ? (d.saved || []).length + '명 저장 · ' + d.skipped.length + '명은 이미 있어서 건너뜀'
+            : (d.saved || []).length + '명 저장했습니다.');
+
+    } catch (e) {
+        if (e.permanent) return toast(e.message, true);
+
+        // 연결이 끊겼으면 기기에 담아 뒀다가 나중에 올립니다.
+        queue.push({
+            id: 'q' + Date.now() + Math.random().toString(16).slice(2, 6),
+            payload: payload, tries: 0, error: ''
+        });
+        lsSet(LS.queue, queue);
+        markDone(payload, nums.map(function (n) { return { number: n }; }));
+        toast(nums.length + '명 저장됨 — 연결되면 자동으로 올라갑니다.', false, true);
+    }
+
+    pick = new Set();
+    document.getElementById('nums').value = '';
+    renderClasses();
+    renderQueue();
+    backToClasses();
+}
+
+function markDone(payload, people) {
+    const key = payload.grade + '-' + payload.class;
+    if (!done[key]) done[key] = { numbers: [], council: 0 };
+    people.forEach(function (p) {
+        if (done[key].numbers.indexOf(p.number) === -1) done[key].numbers.push(p.number);
+    });
+    done[key].numbers.sort(function (a, b) { return a - b; });
+}
+
+// ============================================================
+// 못 올라간 것 다시 올리기
+// ============================================================
+async function flushQueue(silent) {
+    if (queue.length === 0) return;
+    if (flushing && Date.now() - flushAt < 90000) return;
+
+    flushing = true;
+    flushAt  = Date.now();
+    renderQueue();
+
+    let sent = 0, stop = '';
+
+    try {
+        while (queue.length > 0) {
+            const item = queue[0];
+            try {
+                await call(Object.assign({ action: 'saveLateBatch' }, item.payload), 30000);
+                queue.shift();
+                sent++;
+            } catch (e) {
+                if (e.permanent) { queue.shift(); sent++; }   // 서버가 이미 받은 건
+                else { item.tries++; item.error = e.message; stop = e.message; break; }
+            }
+            lsSet(LS.queue, queue);
+        }
+        lsSet(LS.queue, queue);
+
+        if (!silent) {
+            if (queue.length === 0) toast(sent ? '모두 올렸습니다.' : '올릴 것이 없습니다.');
+            else toast(queue.length + '건이 남았습니다. ' + stop, true);
+        }
+        if (queue.length === 0 && sent > 0) reloadStatus(true);
+
+    } finally {
+        flushing = false;
+        renderQueue();
+    }
+}
+
+function renderQueue() {
+    const bar = document.getElementById('queueBar');
+    bar.className = 'queuebar' + (queue.length ? ' on' : '');
+    bar.textContent = flushing
+        ? '올리는 중…'
+        : '아직 안 올라간 ' + queue.length + '건 — 눌러서 올리기';
+}
+
+// ============================================================
+// 모달 · 토스트 · 유틸
+// ============================================================
+function openModal(title, text, action) {
+    document.getElementById('mTitle').textContent = title;
+    document.getElementById('mText').textContent = text;
+    modalAction = action;
+    document.getElementById('modal').classList.add('on');
+}
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('on');
+    modalAction = null;
+}
+
+function runModal() {
+    const a = modalAction;
+    closeModal();
+    if (a) a();
+}
+
+let toastTimer = null;
+function toast(text, bad, warn) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.className = 'toast on' + (bad ? ' bad' : (warn ? ' warn' : ''));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = 'toast'; }, 3800);
+}
+
+function today() {
+    const d = new Date();
+    return d.getFullYear() + '-' +
+           String(d.getMonth() + 1).padStart(2, '0') + '-' +
+           String(d.getDate()).padStart(2, '0');
+}
+
+function esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+</script>
+</body>
+</html>
