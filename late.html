@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>지각 입력</title>
+<link rel="manifest" href="late-manifest.json">
+    <meta name="theme-color" content="#378ADD">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>지각 입력</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -697,6 +702,14 @@ function esc(v) {
     return String(v === null || v === undefined ? '' : v)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// 서비스 워커 등록 — 처음 여는 기기에서도 앱처럼 쓰고,
+// 인터넷이 끊겨도 화면이 열리게 해 줍니다. (sw.js 는 그대로 씁니다)
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* 안 되면 그냥 넘어갑니다 */ });
+    });
 }
 </script>
 </body>
