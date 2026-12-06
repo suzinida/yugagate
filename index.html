@@ -226,6 +226,41 @@
     }
     .late-head h3 { margin-bottom: 0; }
 
+    /* 반 명단 체크 */
+    .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+    .rs {
+        background: #fff; border: 2px solid #ddd; border-radius: 8px;
+        padding: 10px 6px; text-align: center; cursor: pointer;
+        font-size: 13px; font-weight: 600; color: #333; line-height: 1.35;
+    }
+    .rs:hover { border-color: #378ADD; }
+    .rs .no { display: block; font-size: 11px; color: #888; font-weight: 400; }
+    .rs.on { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .rs.on .no { color: #b45309; }
+    .rs.done { background: #f1f5f9; border-color: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+    .rs.done .no { color: #cbd5e1; }
+
+    .pickbar {
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 12px; flex-wrap: wrap; margin: 14px 0 10px;
+    }
+    .pickbar .cntbig { font-size: 15px; font-weight: 600; color: #92400e; }
+
+    .sumrow {
+        display: grid; grid-template-columns: 90px 1fr 70px 70px;
+        gap: 8px; align-items: center;
+        padding: 9px 0; border-bottom: 1px solid #eee; font-size: 13px;
+    }
+    .sumrow.head { font-weight: 600; color: #555; border-bottom: 2px solid #ddd; }
+    .sumrow .bar { background: #e2e8f0; border-radius: 4px; height: 16px; position: relative; }
+    .sumrow .bar i { display: block; height: 100%; background: #f59e0b; border-radius: 4px; }
+    .sumrow .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 768px) {
+        .roster { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+        .sumrow { grid-template-columns: 76px 1fr 56px 56px; font-size: 12px; }
+    }
+
     .toast {
         position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
         background: #111; color: #fff; padding: 12px 20px; border-radius: 8px;
@@ -273,6 +308,8 @@
 <div class="container">
     <nav class="sidebar" id="sidebar">
         <div class="nav-item active" data-page="home">🏠 지도 입력</div>
+        <div class="nav-item" data-page="late">🕗 반별 지각 입력</div>
+        <div class="nav-item" data-page="latesum">📊 지각 현황</div>
         <div class="nav-item" data-page="review">✅ 미완료 과제</div>
         <div class="nav-item" data-page="byclass">🏫 반별 조회</div>
         <div class="nav-item" data-page="settings">🔧 설정</div>
@@ -319,6 +356,60 @@
 
             <div id="panel"></div>
             <div id="history"></div>
+        </section>
+
+        <!-- 반별 지각 입력 -->
+        <section id="late" class="page">
+            <div class="header-date js-date"></div>
+            <h1>반별 지각 입력</h1>
+
+            <div class="card">
+                <p class="note">종이를 보면서 지각한 학생만 누르고 저장하세요. 지각 1건마다 빡지 1장이 자동으로 지정됩니다.</p>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="lateDate">날짜</label>
+                        <input type="date" id="lateDate" onchange="onLateDate()">
+                    </div>
+                    <div class="form-group">
+                        <label for="lateGrade">학년</label>
+                        <select id="lateGrade" onchange="onLateGrade()"><option value="">선택</option></select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>반 — 누르면 명단이 열립니다</label>
+                    <div class="tiles" id="lateClasses">
+                        <p class="empty" style="grid-column:1/-1;">학년을 먼저 고르세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="lateRoster"></div>
+        </section>
+
+        <!-- 지각 현황 -->
+        <section id="latesum" class="page">
+            <div class="header-date js-date"></div>
+            <h1>지각 현황</h1>
+
+            <div class="card">
+                <p class="note">기간을 고르면 반별 지각 인원이 정리돼 나옵니다.</p>
+                <div class="class-copy" id="lateRange"></div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="sumFrom">시작일</label>
+                        <input type="date" id="sumFrom">
+                    </div>
+                    <div class="form-group">
+                        <label for="sumTo">끝일</label>
+                        <input type="date" id="sumTo">
+                    </div>
+                </div>
+                <button class="wide" onclick="loadLateSummary()">집계 보기</button>
+            </div>
+
+            <div id="sumBox"></div>
         </section>
 
         <!-- 미완료 과제 -->
@@ -435,7 +526,10 @@
 const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3hYyq667RuURtXLKliCV73C70s4tKeLW0u3oS3cvqM/exec';
 
 // 3.0 이 권장이지만 2.0 서버에서도 동작합니다(일괄 업로드만 느려짐).
-const OK_VERSIONS = ['2.0', '3.0', '3.1'];
+// 서버 버전은 숫자로 견줍니다. 새 버전이 나와도 목록을 고칠 필요가 없습니다.
+const MIN_SERVER  = 2.0;    // 이보다 낮으면 예전 스크립트
+const BATCH_FROM  = 3.0;    // 묶음 전송이 되는 버전
+const LATE_FROM   = 3.2;    // 반별 지각 입력이 되는 버전
 
 const REASONS = [
     { key: '지각', bg: '#fef3c7', fg: '#92400e' },
@@ -537,7 +631,7 @@ async function call(payload, timeoutMs) {
 
     if (json.version) serverVersion = json.version;
 
-    if (OK_VERSIONS.indexOf(json.version) === -1) {
+    if (!(parseFloat(json.version) >= MIN_SERVER)) {
         throw again('예전 스크립트가 배포돼 있습니다. 배포 관리에서 버전을 "새 버전"으로 다시 배포하세요.');
     }
 
@@ -559,7 +653,9 @@ function again(message) {
 }
 
 // 묶음 전송을 지원하는 서버인지 (3.0 부터)
-function canBatch() { return serverVersion === '3.0' || serverVersion === '3.1'; }
+function verNum()   { return parseFloat(serverVersion) || 0; }
+function canBatch() { return verNum() >= BATCH_FROM; }
+function canLate()  { return verNum() >= LATE_FROM; }
 
 function asList(data) {
     if (!Array.isArray(data)) {
@@ -573,10 +669,11 @@ async function ping() {
     try {
         const r = await call({ action: 'ping' });
         const v = r.data.version;
-        show('pingStatus', v === '3.0' ? 'good' : 'warn',
-            v === '3.0'
+        show('pingStatus', canLate() ? 'good' : 'warn',
+            canLate()
                 ? '연결 정상입니다. 서버 버전 ' + v + ' · 오늘 ' + r.data.today
-                : '서버 버전이 ' + v + ' 입니다. 동작은 하지만, 3.0 으로 배포하면 일괄 업로드가 훨씬 빨라집니다.');
+                : '서버 버전이 ' + v + ' 입니다. 지금도 쓸 수 있지만, 반별 지각 입력을 쓰려면 ' +
+                  'Code.gs 를 3.2 로 바꾼 뒤 "새 버전"으로 다시 배포하세요.');
     } catch (e) {
         show('pingStatus', 'bad', e.message);
     }
@@ -674,6 +771,8 @@ function applyStudents(data) {
     lsSet(LS.students, students);
     fillGrades();
     renderPreview();
+    initLatePage();
+    if (lateGrade) renderLateClasses();
     show('listStatus', 'good', '학생 ' + students.length + '명 준비됨');
 }
 
@@ -1042,7 +1141,10 @@ async function flushQueue(silent) {
 
 // 한 묶음을 보냅니다. 결과 배열을 batch 와 같은 순서로 돌려줍니다.
 async function sendChunk(batch) {
-    if (canBatch()) {
+    // 반별 지각 묶음은 그 자체가 한 반이라 따로 보냅니다.
+    const hasLate = batch.some(function (q) { return q.op === 'lateBatch'; });
+
+    if (canBatch() && !hasLate) {
         const items = batch.map(function (q) {
             return Object.assign({ op: q.op, uid: q.uid, dedup: q.tries > 0 }, q.payload);
         });
@@ -1051,11 +1153,13 @@ async function sendChunk(batch) {
         return (r.data && r.data.results) || [];
     }
 
-    // 예전 서버 — 하나씩 보냅니다.
+    // 한 건씩 보냅니다.
     const out = [];
     for (const q of batch) {
+        const action = (q.op === 'lateBatch') ? 'saveLateBatch' : q.op;
         try {
-            await call(Object.assign({ action: q.op, uid: q.uid }, q.payload));
+            await call(Object.assign({ action: action, uid: q.uid }, q.payload),
+                       q.op === 'lateBatch' ? 30000 : undefined);
             out.push({ ok: true });
         } catch (e) {
             if (e.permanent) out.push({ ok: false, message: e.message });
@@ -1063,6 +1167,30 @@ async function sendChunk(batch) {
         }
     }
     return out;
+}
+
+// 대기 항목을 사람이 읽을 수 있게 적습니다.
+function queueWho(q) {
+    const p = q.payload;
+    if (q.op === 'lateBatch') {
+        return p.grade + '학년 ' + p.class + '반 · ' + (p.numbers || []).length + '명';
+    }
+    return p.grade + '-' + p.class + '-' + p.number + ' ' + p.name;
+}
+
+function queueWhat(q) {
+    const p = q.payload;
+    if (q.op === 'lateBatch') {
+        const nums = (p.numbers || []).join(', ');
+        return '반별 지각 · ' + nums + '번 · 각자 빡지 1장';
+    }
+    if (q.op === 'save') {
+        const t = (p.tasks && p.tasks.length)
+            ? ' · ' + p.tasks.map(function (k) { return TASK_NAME[k]; }).join(', ') + ' 지정'
+            : '';
+        return '저장 · ' + (p.reason || '') + t;
+    }
+    return '완료 · ' + TASK_NAME[p.type];
 }
 
 // 서버가 내용을 보고 거절한 항목 — 대기열에서 빼서 따로 모아둡니다.
@@ -1099,12 +1227,9 @@ function renderQueue() {
 
     listEl.innerHTML = queue.length === 0 ? '' : queue.map(function (q) {
         const p = q.payload;
-        const what = q.op === 'save'
-            ? '저장 · ' + esc(p.reason || '')
-            : '완료 · ' + TASK_NAME[p.type];
         return '<div class="record queued">' +
-                   '<div class="top">' + p.grade + '-' + p.class + '-' + p.number + ' ' + esc(p.name) + '</div>' +
-                   '<div class="mid">' + what + '</div>' +
+                   '<div class="top">' + esc(queueWho(q)) + '</div>' +
+                   '<div class="mid">' + esc(queueWhat(q)) + '</div>' +
                    '<div class="bot">' + esc(q.at) +
                        (q.error ? ' · 실패 ' + q.tries + '회: ' + esc(q.error) : ' · 대기 중') +
                    '</div>' +
@@ -1119,13 +1244,9 @@ function renderRejected() {
 
     card.style.display = rejected.length ? 'block' : 'none';
     list.innerHTML = rejected.map(function (q) {
-        const p = q.payload;
-        const what = q.op === 'save'
-            ? '저장 · ' + esc(p.reason || '')
-            : '완료 · ' + TASK_NAME[p.type];
         return '<div class="record" style="border-left-color:#ef4444;">' +
-                   '<div class="top">' + p.grade + '-' + p.class + '-' + p.number + ' ' + esc(p.name) + '</div>' +
-                   '<div class="mid">' + what + '</div>' +
+                   '<div class="top">' + esc(queueWho(q)) + '</div>' +
+                   '<div class="mid">' + esc(queueWhat(q)) + '</div>' +
                    '<div class="bot" style="color:#991b1b;">' + esc(q.error || '') + '</div>' +
                '</div>';
     }).join('');
@@ -1146,14 +1267,7 @@ function saveQueueFile() {
 
     const line = function (q) {
         const p = q.payload;
-        const what = q.op === 'save'
-            ? '지도 · ' + (p.reason || '') +
-              ((p.tasks && p.tasks.length)
-                  ? ' · ' + p.tasks.map(function (k) { return TASK_NAME[k]; }).join(', ') + ' 지정'
-                  : ' · 조치 없음')
-            : '완료 · ' + TASK_NAME[p.type];
-        return (p.date || q.at) + '  ' + p.grade + '학년 ' + p.class + '반 ' +
-               p.number + '번 ' + p.name + '  |  ' + what;
+        return (p.date || q.at) + '  ' + queueWho(q) + '  |  ' + queueWhat(q);
     };
 
     let text = '생활지도 — 올라가지 않은 기록\n';
@@ -1325,6 +1439,25 @@ function effectiveTasks() {
     // 아직 업로드되지 않은 신규 지정도 목록에 넣습니다.
     const extra = [];
     queue.forEach(function (q) {
+        // 반별 지각 묶음 — 학생마다 빡지 1장
+        if (q.op === 'lateBatch') {
+            const p = q.payload;
+            (p.numbers || []).forEach(function (n) {
+                const s = students.find(function (x) {
+                    return x.grade === p.grade && x.class === p.class && x.number === n;
+                });
+                extra.push({
+                    queued: true,
+                    row: null, type: 'work', label: TASK_NAME.work,
+                    date: p.date,
+                    grade: p.grade, class: p.class,
+                    number: n, name: s ? s.name : (n + '번'),
+                    reason: '지각'
+                });
+            });
+            return;
+        }
+
         if (q.op !== 'save') return;
         (q.payload.tasks || []).forEach(function (type) {
             extra.push({
@@ -1574,6 +1707,390 @@ async function doComplete(t) {
     } else {
         toast(TASK_NAME[t.type] + ' 완료로 표시했습니다.');
     }
+}
+
+// ============================================================
+// 반별 지각 입력
+// 종이로 모은 지각을 반 단위로 한 번에 올립니다.
+// 같은 날 이미 지각으로 적힌 학생은 서버가 걸러냅니다. (빡지 두 장 방지)
+// ============================================================
+let lateGrade = null;
+let lateClass = null;
+let latePick  = new Set();     // 지금 고른 번호들
+let lateDone  = {};            // 그 날짜에 이미 지각으로 적힌 번호 { "3-2": {4:true} }
+
+function initLatePage() {
+    const d = document.getElementById('lateDate');
+    if (d && !d.value) d.value = today();
+
+    // 명단이 바뀌어도 맞도록 다시 그리되, 고른 학년은 지키게 합니다.
+    const sel = document.getElementById('lateGrade');
+    if (sel) {
+        const keep = sel.value;
+        const list = [...new Set(students.map(function (s) { return s.grade; }))]
+                     .sort(function (a, b) { return a - b; });
+        sel.innerHTML = '<option value="">선택</option>' +
+            list.map(function (g) { return '<option value="' + g + '">' + g + '학년</option>'; }).join('');
+        if (keep) sel.value = keep;
+    }
+}
+
+function lateDateValue() {
+    const d = document.getElementById('lateDate');
+    return (d && d.value) ? d.value : today();
+}
+
+function onLateDate() {
+    lateDone = {};               // 날짜가 바뀌면 이미 적힌 기록을 다시 봐야 합니다
+    latePick = new Set();
+    if (lateClass !== null) openLateClass(lateGrade, lateClass);
+    else renderLateClasses();
+}
+
+function onLateGrade() {
+    lateGrade = +document.getElementById('lateGrade').value || null;
+    lateClass = null;
+    latePick  = new Set();
+    renderLateClasses();
+    document.getElementById('lateRoster').innerHTML = '';
+}
+
+function renderLateClasses() {
+    const box = document.getElementById('lateClasses');
+    if (!box) return;
+
+    if (!lateGrade) {
+        box.innerHTML = '<p class="empty" style="grid-column:1/-1;">학년을 먼저 고르세요.</p>';
+        return;
+    }
+
+    const list = [...new Set(students.filter(function (s) { return s.grade === lateGrade; })
+                                     .map(function (s) { return s.class; }))]
+                 .sort(function (a, b) { return a - b; });
+
+    box.innerHTML = list.map(function (c) {
+        const key  = lateGrade + '-' + c;
+        const done = lateDone[key] ? Object.keys(lateDone[key]).length : 0;
+        const on   = (lateClass === c);
+        return '<div class="tile' + (on ? '' : ' zero') + '"' +
+               (on ? ' style="border-color:#d97706; background:#fef3c7; color:#92400e;"' : '') +
+               ' onclick="openLateClass(' + lateGrade + ',' + c + ')">' +
+                   '<div class="big">' + c + '반</div>' +
+                   '<div class="cnt">' + (done ? done + '명 입력됨' : '—') + '</div>' +
+               '</div>';
+    }).join('');
+}
+
+// 반을 열면 그 반 명단이 뜨고, 그날 이미 적힌 학생을 표시해 줍니다.
+function openLateClass(g, c) {
+    lateGrade = g;
+    lateClass = c;
+    latePick  = new Set();
+    renderLateClasses();
+    renderRoster();
+
+    const key = g + '-' + c;
+    if (lateDone[key]) return;          // 이미 확인한 반이면 다시 묻지 않습니다
+    markAlreadyLate(g, c);
+}
+
+// 그 날짜·그 반에서 이미 지각으로 적힌 번호를 받아옵니다.
+async function markAlreadyLate(g, c) {
+    const key  = g + '-' + c;
+    const date = lateDateValue();
+
+    try {
+        const r = await call({ action: 'lateOfClass', date: date, grade: g, class: c });
+        const taken = {};
+        asList(r.data).forEach(function (n) { taken[n] = true; });
+        lateDone[key] = taken;
+        if (lateGrade === g && lateClass === c) { renderRoster(); renderLateClasses(); }
+    } catch (e) {
+        // 조용히 넘어갑니다.
+    }
+}
+
+function renderRoster() {
+    const box = document.getElementById('lateRoster');
+    if (!box) return;
+
+    if (lateClass === null) { box.innerHTML = ''; return; }
+
+    if (serverVersion && !canLate()) {
+        box.innerHTML = '<div class="card"><p class="empty" style="color:#991b1b;">' +
+            '서버가 아직 반별 지각 입력을 모릅니다 (버전 ' + esc(serverVersion) + ').<br>' +
+            'Code.gs 를 3.2 로 바꾸고 배포 관리에서 "새 버전"으로 다시 배포해 주세요.</p></div>';
+        return;
+    }
+
+    const list = students.filter(function (s) {
+        return s.grade === lateGrade && s.class === lateClass;
+    }).sort(function (a, b) { return a.number - b.number; });
+
+    if (list.length === 0) {
+        box.innerHTML = '<div class="card"><p class="empty">이 반 명단이 없습니다.</p></div>';
+        return;
+    }
+
+    const taken = lateDone[lateGrade + '-' + lateClass] || {};
+
+    const cells = list.map(function (s) {
+        if (taken[s.number]) {
+            return '<div class="rs done" title="오늘 이미 지각으로 적혀 있습니다">' +
+                       '<span class="no">' + s.number + '번</span>' + esc(s.name) +
+                   '</div>';
+        }
+        const on = latePick.has(s.number);
+        return '<div class="rs' + (on ? ' on' : '') + '" onclick="toggleLate(' + s.number + ')">' +
+                   '<span class="no">' + s.number + '번</span>' + esc(s.name) +
+               '</div>';
+    }).join('');
+
+    const doneCount = Object.keys(taken).length;
+
+    box.innerHTML =
+        '<div class="card">' +
+            '<div class="late-head">' +
+                '<h3>' + lateGrade + '학년 ' + lateClass + '반 · ' + lateDateValue() + '</h3>' +
+                '<button class="secondary" onclick="clearLatePick()">선택 지우기</button>' +
+            '</div>' +
+
+            (doneCount
+                ? '<p class="note" style="margin:10px 0 0;">회색은 이미 지각으로 적힌 ' +
+                  doneCount + '명입니다. 다시 누를 수 없습니다.</p>'
+                : '') +
+
+            '<div class="form-group" style="margin:14px 0 10px;">' +
+                '<label for="lateNums">번호로 빠르게 — 띄어쓰기나 쉼표로 구분</label>' +
+                '<input type="text" id="lateNums" placeholder="예: 3 7 15" ' +
+                       'autocomplete="off" oninput="onLateNums()">' +
+            '</div>' +
+
+            '<div class="roster">' + cells + '</div>' +
+
+            '<div class="pickbar">' +
+                '<span class="cntbig" id="lateCount">' + latePick.size + '명 선택</span>' +
+                '<button onclick="askSaveLate()">저장하고 빡지 지정</button>' +
+            '</div>' +
+        '</div>';
+}
+
+function toggleLate(n) {
+    const taken = lateDone[lateGrade + '-' + lateClass] || {};
+    if (taken[n]) return;
+
+    latePick.has(n) ? latePick.delete(n) : latePick.add(n);
+    syncNumBox();
+    renderRosterCells();
+}
+
+// 번호칸에 친 내용을 선택에 반영합니다.
+function onLateNums() {
+    const raw = document.getElementById('lateNums').value;
+    const taken = lateDone[lateGrade + '-' + lateClass] || {};
+
+    const inClass = {};
+    students.forEach(function (s) {
+        if (s.grade === lateGrade && s.class === lateClass) inClass[s.number] = true;
+    });
+
+    latePick = new Set();
+    String(raw).split(/[^0-9]+/).forEach(function (piece) {
+        const n = parseInt(piece, 10);
+        if (n && inClass[n] && !taken[n]) latePick.add(n);
+    });
+
+    renderRosterCells();
+}
+
+function syncNumBox() {
+    const box = document.getElementById('lateNums');
+    if (box) box.value = [...latePick].sort(function (a, b) { return a - b; }).join(' ');
+}
+
+// 화면 전체를 다시 그리면 입력 중이던 칸이 흔들려서, 칸만 고쳐 칠합니다.
+function renderRosterCells() {
+    const cells = document.querySelectorAll('#lateRoster .rs');
+    const list = students.filter(function (s) {
+        return s.grade === lateGrade && s.class === lateClass;
+    }).sort(function (a, b) { return a.number - b.number; });
+
+    cells.forEach(function (el, i) {
+        const s = list[i];
+        if (!s || el.classList.contains('done')) return;
+        el.classList.toggle('on', latePick.has(s.number));
+    });
+
+    const cnt = document.getElementById('lateCount');
+    if (cnt) cnt.textContent = latePick.size + '명 선택';
+}
+
+function clearLatePick() {
+    latePick = new Set();
+    syncNumBox();
+    renderRosterCells();
+}
+
+function askSaveLate() {
+    if (lateClass === null) return;
+    if (latePick.size === 0) return toast('지각한 학생을 고르세요.', true);
+
+    const nums = [...latePick].sort(function (a, b) { return a - b; });
+    const names = nums.map(function (n) {
+        const s = students.find(function (x) {
+            return x.grade === lateGrade && x.class === lateClass && x.number === n;
+        });
+        return s ? (n + '번 ' + s.name) : (n + '번');
+    });
+
+    const preview = names.length > 8
+        ? names.slice(0, 8).join(', ') + ' 외 ' + (names.length - 8) + '명'
+        : names.join(', ');
+
+    openModal('지각 저장',
+        lateDateValue() + ' · ' + lateGrade + '학년 ' + lateClass + '반\n' +
+        nums.length + '명\n' + preview + '\n\n각자 빡지 1장이 지정됩니다.',
+        '저장',
+        function () { saveLate(nums); });
+}
+
+async function saveLate(nums) {
+    const payload = {
+        date: lateDateValue(),
+        grade: lateGrade,
+        class: lateClass,
+        numbers: nums,
+        source: '회장단'
+    };
+
+    try {
+        const r = await call(Object.assign({ action: 'saveLateBatch' }, payload), 30000);
+        return afterLateSaved(r, payload);
+    } catch (e) {
+        if (e.permanent) return toast(e.message, true);
+
+        // 연결이 끊겼으면 기기에 담아 뒀다가 나중에 올립니다.
+        enqueue('lateBatch', payload);
+        latePick = new Set();
+        syncNumBox();
+        renderRosterCells();
+        renderTasks();
+        renderByClass();
+        toast(nums.length + '명을 기기에 저장했습니다. 연결되면 자동으로 올라갑니다.', false, true);
+    }
+}
+
+function afterLateSaved(r, payload) {
+    const d = r.data || {};
+    const saved   = d.saved || [];
+    const skipped = d.skipped || [];
+
+    const key = payload.grade + '-' + payload.class;
+    if (!lateDone[key]) lateDone[key] = {};
+    saved.forEach(function (s) { lateDone[key][s.number] = true; });
+    skipped.forEach(function (s) { lateDone[key][s.number] = true; });
+
+    latePick = new Set();
+    renderRoster();
+    renderLateClasses();
+    refreshTasks(true);
+
+    toast(skipped.length
+        ? saved.length + '명 저장했습니다. ' + skipped.length + '명은 이미 적혀 있어 건너뛰었습니다.'
+        : saved.length + '명 저장했습니다. 빡지도 지정됐습니다.');
+}
+
+// ============================================================
+// 지각 현황 — 반별 집계
+// ============================================================
+let sumData = null;
+
+function initSumPage() {
+    const box = document.getElementById('lateRange');
+    if (box && !box.innerHTML) {
+        box.innerHTML =
+            '<button onclick="sumRange(0)">오늘</button>' +
+            '<button onclick="sumRange(6)">최근 7일</button>' +
+            '<button onclick="sumRange(29)">최근 30일</button>' +
+            '<button onclick="sumRange(-1)">전체</button>';
+    }
+    if (!document.getElementById('sumTo').value) sumRange(6);
+}
+
+function sumRange(days) {
+    const to = document.getElementById('sumTo');
+    const from = document.getElementById('sumFrom');
+
+    if (days < 0) { from.value = ''; to.value = ''; }
+    else {
+        const d = new Date();
+        to.value = today();
+        d.setDate(d.getDate() - days);
+        from.value = d.getFullYear() + '-' +
+                     String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                     String(d.getDate()).padStart(2, '0');
+    }
+    loadLateSummary();
+}
+
+async function loadLateSummary() {
+    const box = document.getElementById('sumBox');
+    box.innerHTML = '<div class="card"><p class="empty">집계하는 중…</p></div>';
+
+    try {
+        const r = await call({
+            action: 'getLateSummary',
+            from: document.getElementById('sumFrom').value,
+            to:   document.getElementById('sumTo').value
+        }, 30000);
+        sumData = r.data;
+        renderSummary();
+    } catch (e) {
+        box.innerHTML = '<div class="card"><p class="empty" style="color:#991b1b;">' +
+                        esc(e.message) + '</p></div>';
+    }
+}
+
+function renderSummary() {
+    const box = document.getElementById('sumBox');
+    if (!sumData) { box.innerHTML = ''; return; }
+
+    const list = sumData.classes || [];
+
+    if (list.length === 0) {
+        box.innerHTML = '<div class="card" style="background:#dcfce7; border-color:#86efac;">' +
+                        '<p class="empty" style="color:#166534;">이 기간에 지각 기록이 없습니다.</p></div>';
+        return;
+    }
+
+    const span = (sumData.from || sumData.to)
+        ? (sumData.from || '처음') + ' ~ ' + (sumData.to || '오늘')
+        : '전체 기간';
+
+    const max = Math.max.apply(null, list.map(function (g) { return g.count; }));
+
+    const rows = list.map(function (g) {
+        const w = Math.round(g.count / max * 100);
+        return '<div class="sumrow">' +
+                   '<div>' + g.grade + '학년 ' + g.class + '반</div>' +
+                   '<div class="bar"><i style="width:' + w + '%"></i></div>' +
+                   '<div class="num">' + g.count + '건</div>' +
+                   '<div class="num">' + g.students + '명</div>' +
+               '</div>';
+    }).join('');
+
+    const pending = list.reduce(function (a, g) { return a + g.pending; }, 0);
+
+    box.innerHTML =
+        '<div class="card">' +
+            '<h3>' + span + '</h3>' +
+            '<p class="note">지각 ' + sumData.total + '건 · 학생 ' + sumData.students + '명' +
+                (pending ? ' · 빡지 미완료 ' + pending + '건' : '') + '</p>' +
+            '<div class="sumrow head">' +
+                '<div>반</div><div></div><div class="num">건수</div><div class="num">인원</div>' +
+            '</div>' +
+            rows +
+        '</div>';
 }
 
 // ============================================================
@@ -1885,6 +2402,8 @@ function switchPage(name, el) {
 
     if (name === 'review')  { renderTasks();   refreshTasks(true); }
     if (name === 'byclass') { renderByClass(); refreshTasks(true); }
+    if (name === 'late')    { initLatePage();  renderLateClasses(); renderRoster(); }
+    if (name === 'latesum') { initSumPage(); }
 }
 
 function toggleSidebar() {
