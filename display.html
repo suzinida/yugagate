@@ -27,8 +27,7 @@
         background: var(--sky);
         color: var(--ink);
         line-height: 1.5;
-        padding: 22px 26px 26px;
-        min-height: 100vh;
+        padding: calc(20px * var(--scale)) calc(24px * var(--scale));
         /* 아침 해가 왼쪽 위에서 떠오르는 느낌 */
         background-image: radial-gradient(900px 420px at 12% -8%, #FFF2CE 0%, rgba(255,242,206,0) 62%);
         background-attachment: fixed;
@@ -73,7 +72,7 @@
     .grade > .name {
         font-family: 'Jua', sans-serif;
         font-size: calc(23px * var(--scale));
-        padding: 13px 18px 11px;
+        padding: calc(12px * var(--scale)) calc(18px * var(--scale)) calc(10px * var(--scale));
         background: var(--ink); color: #fff;
         display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
     }
@@ -82,8 +81,8 @@
     .row {
         display: grid;
         grid-template-columns: calc(46px * var(--scale)) calc(104px * var(--scale)) 1fr auto;
-        align-items: center; gap: 10px;
-        padding: 9px 18px;
+        align-items: center; gap: calc(10px * var(--scale));
+        padding: calc(8px * var(--scale)) calc(18px * var(--scale));
         border-top: 1px solid #EEF4FB;
     }
     .row:first-of-type { border-top: none; }
@@ -142,7 +141,7 @@
         font-family: 'Jua', sans-serif;
         font-size: calc(17px * var(--scale));
         color: #1F8F67; background: #E6FAF2;
-        padding: 10px 18px;
+        padding: calc(9px * var(--scale)) calc(18px * var(--scale));
     }
 
     .fs {
@@ -159,8 +158,9 @@
         text-align: center; color: var(--mute); font-size: 16px;
     }
     .foot {
-        margin-top: 14px; text-align: center;
-        font-size: calc(12px * var(--scale)); color: #6E86AB;
+        margin-top: calc(12px * var(--scale)); text-align: center;
+        /* 많이 줄어드는 화면에서도 읽히게 하한을 둡니다 */
+        font-size: max(10px, calc(12px * var(--scale))); color: #6E86AB;
     }
     .stale {
         display: inline-block; margin-left: 8px;
@@ -174,7 +174,7 @@
     @media (prefers-reduced-motion: reduce) { .anim .row { animation: none; } }
 
     @media (max-width: 760px) {
-        body { padding: 16px 12px 28px; }
+        body { padding: 16px 12px 28px; min-height: 100vh; }
         .grades { grid-template-columns: 1fr; }
         .row { grid-template-columns: 40px 86px 1fr auto; padding: 9px 14px; gap: 9px; }
     }
@@ -372,23 +372,38 @@ function render(board, at, fresh, warn) {
           ' · ' + ((cfg.refreshMin || 5) + '분마다 저절로 새로 고쳐집니다');
 }
 
-// 한 학년이 11~12반이라 그냥 두면 TV 아래쪽이 잘립니다.
-// 화면 높이에 들어올 때까지 글자와 줄 높이를 조금씩 줄입니다. (좁은 화면은 그냥 넘깁니다)
+// 한 화면에 다 들어오게 합니다.
+// 한 학년이 11~12반이라 그냥 두면 아래가 잘리므로,
+// 화면 높이에 꼭 맞는 배율을 이분법으로 찾아 전체를 같이 줄입니다.
+// (휴대폰처럼 좁은 화면은 줄이면 못 읽으니 그냥 스크롤하게 둡니다)
+const FIT_MIN = 0.38, FIT_MAX = 1.45;
+
 function fit() {
-    if (window.innerWidth < 1000) {
-        document.body.style.removeProperty('--scale');
+    const body = document.body;
+
+    if (window.innerWidth < 900) {
+        body.style.removeProperty('--scale');
         return;
     }
-    let s = 1.25;
-    document.body.style.setProperty('--scale', s.toFixed(2));
 
-    for (let i = 0; i < 30; i++) {
-        if (document.body.scrollHeight <= window.innerHeight) break;
-        s -= 0.035;
-        if (s < 0.62) s = 0.62;
-        document.body.style.setProperty('--scale', s.toFixed(2));
-        if (s <= 0.62) break;
+    const fits = function (v) {
+        body.style.setProperty('--scale', v.toFixed(3));
+        return document.documentElement.scrollHeight <= window.innerHeight;
+    };
+
+    if (fits(FIT_MAX)) return;      // 큰 배율로도 들어가면 그대로
+
+    let lo = FIT_MIN, hi = FIT_MAX, best = FIT_MIN;
+    for (let i = 0; i < 16; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) { best = mid; lo = mid; } else { hi = mid; }
     }
+    body.style.setProperty('--scale', best.toFixed(3));
+}
+
+// 글꼴이 늦게 들어오면 높이가 바뀌므로 한 번 더 맞춥니다.
+if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { setTimeout(fit, 60); });
 }
 
 const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
