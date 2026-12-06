@@ -1,0 +1,15 @@
+{
+  "name": "지각 입력",
+  "short_name": "지각입력",
+  "description": "반별 지각 입력 (전교회장단용)",
+  "start_url": "late.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f5f5",
+  "theme_color": "#378ADD",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+  ]
+}
