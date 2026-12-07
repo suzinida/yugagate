@@ -244,6 +244,13 @@
     .rs.on .no { color: #b45309; }
     .rs.done { background: #f1f5f9; border-color: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
     .rs.done .no { color: #cbd5e1; }
+    .rs.done.can { cursor: pointer; }
+    .rs.done.can:hover { border-color: #ef4444; color: #b91c1c; }
+    .record .cancel {
+        float: right; padding: 4px 10px; font-size: 12px;
+        background: #fff; color: #b91c1c; border: 1px solid #fca5a5;
+    }
+    .record .cancel:hover { background: #fee2e2; }
 
     .pickbar {
         display: flex; justify-content: space-between; align-items: center;
@@ -535,6 +542,7 @@ const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3h
 const MIN_SERVER  = 2.0;    // 이보다 낮으면 예전 스크립트
 const BATCH_FROM  = 3.0;    // 묶음 전송이 되는 버전
 const LATE_FROM   = 3.2;    // 반별 지각 입력이 되는 버전
+const CANCEL_FROM = 3.5;    // 지각 취소가 되는 버전
 
 const REASONS = [
     { key: '지각', bg: '#fef3c7', fg: '#92400e' },
@@ -644,6 +652,7 @@ async function call(payload, timeoutMs) {
     if (!json.success) {
         const err = new Error(json.message || '요청을 처리하지 못했습니다.');
         err.permanent = true;
+        err.code = json.code || '';
         throw err;
     }
 
@@ -661,6 +670,7 @@ function again(message) {
 function verNum()   { return parseFloat(serverVersion) || 0; }
 function canBatch() { return verNum() >= BATCH_FROM; }
 function canLate()  { return verNum() >= LATE_FROM; }
+function canCancel(){ return verNum() >= CANCEL_FROM; }
 
 function asList(data) {
     if (!Array.isArray(data)) {
@@ -1413,7 +1423,12 @@ function renderHistory(errorMessage) {
 
         const cls = r.queued ? 'record queued' : ('record' + (waiting ? ' pending' : ''));
 
-        return '<div class="' + cls + '">' +
+        const cancelBtn = (!r.queued && r.row && canCancel() &&
+                           String(r.reason || '').indexOf('지각') > -1)
+            ? '<button class="cancel" onclick="askCancelRecord(' + r.row + ')">지각 취소</button>'
+            : '';
+
+        return '<div class="' + cls + '">' + cancelBtn +
                    '<div class="top">' + esc(r.date) +
                        (r.queued ? '<span class="tag">업로드 대기</span>' : '') + '</div>' +
                    '<div class="mid">' + esc(r.reason) + '</div>' +
@@ -1841,6 +1856,12 @@ function renderRoster() {
 
     const cells = list.map(function (s) {
         if (taken[s.number]) {
+            if (canCancel()) {
+                return '<div class="rs done can" title="누르면 지각을 취소합니다" ' +
+                       'onclick="askCancelLate(' + s.number + ')">' +
+                           '<span class="no">' + s.number + '번</span>' + esc(s.name) +
+                       '</div>';
+            }
             return '<div class="rs done" title="오늘 이미 지각으로 적혀 있습니다">' +
                        '<span class="no">' + s.number + '번</span>' + esc(s.name) +
                    '</div>';
@@ -1862,7 +1883,9 @@ function renderRoster() {
 
             (doneCount
                 ? '<p class="note" style="margin:10px 0 0;">회색은 이미 지각으로 적힌 ' +
-                  doneCount + '명입니다. 다시 누를 수 없습니다.</p>'
+                  doneCount + '명입니다. ' +
+                  (canCancel() ? '잘못 적혔거나 취소할 학생은 회색 칸을 누르세요.'
+                               : '다시 누를 수 없습니다.') + '</p>'
                 : '') +
 
             '<div class="form-group" style="margin:14px 0 10px;">' +
@@ -2003,6 +2026,89 @@ function afterLateSaved(r, payload) {
     toast(skipped.length
         ? saved.length + '명 저장했습니다. ' + skipped.length + '명은 이미 적혀 있어 건너뛰었습니다.'
         : saved.length + '명 저장했습니다. 빡지도 지정됐습니다.');
+}
+
+// ============================================================
+// 지각 취소 — 반별 지각 입력의 회색 칸, 지도내역의 [지각 취소] 버튼
+// 사유가 '지각'뿐이면 그 줄을 지우고(빡지도 함께 빠짐),
+// 다른 사유가 같이 있으면 '지각'만 빼고 남깁니다.
+// ============================================================
+function askCancelLate(n) {
+    const s = students.find(function (x) {
+        return x.grade === lateGrade && x.class === lateClass && x.number === n;
+    });
+    const who = lateGrade + '학년 ' + lateClass + '반 ' + n + '번' + (s ? ' ' + s.name : '');
+
+    openModal('지각 취소',
+        lateDateValue() + '\n' + who + '\n\n이 날의 지각 기록을 지웁니다. 지정된 빡지도 함께 빠집니다.',
+        '지각 취소',
+        function () {
+            doCancelLate({ date: lateDateValue(), grade: lateGrade, class: lateClass, number: n }, false);
+        },
+        true);
+}
+
+function askCancelRecord(row) {
+    if (!student) return;
+    const r = (history[studentKey(student)] || []).find(function (x) { return x.row === row; });
+    if (!r) return toast('기록을 찾지 못했습니다. 다시 불러와 주세요.', true);
+
+    const only = String(r.reason).split(',').every(function (x) {
+        const t = x.trim();
+        return !t || t === '지각';
+    });
+
+    openModal('지각 취소',
+        r.date + '\n' + student.grade + '학년 ' + student.class + '반 ' + student.number + '번 ' +
+        student.name + '\n사유: ' + r.reason + '\n\n' +
+        (only ? '이 기록을 지웁니다. 지정된 빡지·청소·검사도 함께 빠집니다.'
+              : "사유에서 '지각'만 빼고 기록은 남깁니다."),
+        '지각 취소',
+        function () {
+            doCancelLate({ row: row, date: r.date, grade: student.grade,
+                           class: student.class, number: student.number }, false);
+        },
+        true);
+}
+
+async function doCancelLate(p, force) {
+    if (!canCancel()) {
+        return toast('서버를 3.5 로 다시 배포해야 지각 취소를 쓸 수 있습니다.', true);
+    }
+
+    try {
+        const r = await call(Object.assign({ action: 'cancelLate', force: !!force }, p), 30000);
+        const d = r.data || {};
+
+        // 반별 지각 입력 화면의 회색 칸을 풀어 줍니다.
+        const key = p.grade + '-' + p.class;
+        if (lateDone[key] && p.date === lateDateValue()) delete lateDone[key][p.number];
+
+        // 지도내역은 서버 기준으로 새로 받습니다. (줄 번호가 바뀌었으므로)
+        const sk = p.grade + '-' + p.class + '-' + p.number;
+        delete history[sk];
+        lsSet(LS.history, history);
+
+        renderRoster();
+        renderLateClasses();
+        refreshTasks(true);
+        if (student && studentKey(student) === sk) { renderHistory(); loadHistory(); }
+
+        toast(d.trimmed && !d.removed
+            ? (d.name || '') + " — 사유에서 '지각'만 뺐습니다."
+            : (d.name || '') + ' 지각을 취소했습니다.');
+
+    } catch (e) {
+        if (e.code === 'completed' && !force) {
+            openModal('빡지 완료된 기록',
+                e.message + '\n그래도 지각을 취소할까요? 완료 기록도 함께 지워집니다.',
+                '그래도 취소',
+                function () { doCancelLate(p, true); },
+                true);
+            return;
+        }
+        toast(e.permanent ? e.message : '인터넷이 연결된 뒤 다시 해 주세요. (' + e.message + ')', true);
+    }
 }
 
 // ============================================================
@@ -2323,10 +2429,11 @@ function bcGo(g, c) {
 // ============================================================
 // 모달 · 토스트
 // ============================================================
-function openModal(title, text, okLabel, action) {
+function openModal(title, text, okLabel, action, danger) {
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalText').textContent = text;
     document.getElementById('modalOk').textContent = okLabel;
+    document.getElementById('modalOk').className = danger ? 'danger' : '';
     modalAction = action;
     document.getElementById('modal').classList.add('on');
 }
