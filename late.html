@@ -82,6 +82,10 @@
     .rs.on .no { color: #b45309; }
     .rs.off { background: #f1f5f9; border-color: #e2e8f0; color: #a5b0bd; cursor: default; }
     .rs.off .no { color: #cbd5e1; }
+    .rs.off.can { cursor: pointer; }
+    .rs.off.can:hover { border-color: #ef4444; color: #b91c1c; }
+    .rs .lock { font-size: 11px; }
+    .danger { background: #dc2626; color: #fff; }
 
     .head {
         display: flex; justify-content: space-between; align-items: center;
@@ -217,6 +221,7 @@
 const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3hYyq667RuURtXLKliCV73C70s4tKeLW0u3oS3cvqM/exec';
 
 const NEED_VERSION = 3.3;      // 이 버전부터 반별 현황을 한 번에 받아옵니다
+const CANCEL_FROM  = 3.5;      // 이 버전부터 지각 취소가 됩니다
 const SOURCE = '회장단';
 
 // 선생님 앱과 섞이지 않도록 저장 칸을 따로 씁니다.
@@ -292,6 +297,7 @@ async function call(payload, ms) {
     if (!json.success) {
         const err = new Error(json.message || '처리하지 못했습니다.');
         err.permanent = true;
+        err.code = json.code || '';
         throw err;
     }
     return json;
@@ -464,6 +470,16 @@ function classList() {
                    .sort(function (a, b) { return a.number - b.number; });
 }
 
+function canCancel() { return (parseFloat(serverVersion) || 0) >= CANCEL_FROM; }
+
+// 교문에서 선생님이 적은 번호 — 회장단은 취소할 수 없습니다.
+function teacherMap() {
+    const d = done[grade + '-' + cls];
+    const m = {};
+    if (d && d.teacher) d.teacher.forEach(function (n) { m[n] = true; });
+    return m;
+}
+
 function takenMap() {
     const d = done[grade + '-' + cls];
     const m = {};
@@ -480,15 +496,28 @@ function renderRoster() {
 
     const list  = classList();
     const taken = takenMap();
+    const teach = teacherMap();
     const n     = Object.keys(taken).length;
+    const can   = canCancel();
+    const anyLock = Object.keys(teach).some(function (k) { return taken[k]; });
 
     document.getElementById('rosterNote').innerHTML = n
-        ? '<div class="status warn">이미 ' + n + '명이 입력돼 있습니다. 회색 칸은 다시 누를 수 없습니다.</div>'
+        ? '<div class="status warn">이미 ' + n + '명이 입력돼 있습니다. ' +
+          (can ? '잘못 넣었거나 취소할 학생은 회색 칸을 누르세요.' +
+                 (anyLock ? ' 🔒 표시는 선생님이 교문에서 적은 지각이라 취소할 수 없습니다.' : '')
+               : '회색 칸은 다시 누를 수 없습니다.') +
+          '</div>'
         : '';
 
     document.getElementById('roster').innerHTML = list.map(function (s) {
         if (taken[s.number]) {
-            return '<div class="rs off"><span class="no">' + s.number + '번</span>' + esc(s.name) + '</div>';
+            if (can && !teach[s.number]) {
+                return '<div class="rs off can" onclick="askCancel(' + s.number + ')" title="누르면 지각 취소">' +
+                       '<span class="no">' + s.number + '번</span>' + esc(s.name) + '</div>';
+            }
+            return '<div class="rs off"><span class="no">' + s.number + '번' +
+                   (teach[s.number] ? ' <span class="lock">🔒</span>' : '') + '</span>' +
+                   esc(s.name) + '</div>';
         }
         return '<div class="rs' + (pick.has(s.number) ? ' on' : '') +
                '" onclick="toggle(' + s.number + ')">' +
@@ -614,6 +643,62 @@ function markDone(payload, people) {
 }
 
 // ============================================================
+// 지각 취소 — 회장단이 넣은 기록만 취소할 수 있습니다.
+// ============================================================
+function askCancel(n) {
+    const s = classList().find(function (x) { return x.number === n; });
+    openModal('지각 취소',
+        dateValue() + ' · ' + grade + '학년 ' + cls + '반\n' +
+        n + '번' + (s ? ' ' + s.name : '') + '\n\n이 학생의 지각을 취소할까요?',
+        function () { doCancel(n); },
+        '지각 취소', true);
+}
+
+async function doCancel(n) {
+    const date = dateValue();
+    const g = grade, c = cls;
+    const key = g + '-' + c;
+
+    // 아직 서버에 안 올라간 건이면 기기에서만 빼면 됩니다.
+    let fromQueue = false;
+    queue.forEach(function (item) {
+        const p = item.payload;
+        if (p.date === date && p.grade === g && p.class === c && p.numbers.indexOf(n) > -1) {
+            p.numbers = p.numbers.filter(function (x) { return x !== n; });
+            fromQueue = true;
+        }
+    });
+    if (fromQueue) {
+        queue = queue.filter(function (item) { return item.payload.numbers.length > 0; });
+        lsSet(LS.queue, queue);
+        unmark(key, n);
+        renderQueue();
+        return toast(n + '번 지각을 취소했습니다.');
+    }
+
+    try {
+        await call({ action: 'cancelLate', date: date, grade: g, class: c,
+                     number: n, source: SOURCE }, 30000);
+        unmark(key, n);
+        toast(n + '번 지각을 취소했습니다.');
+    } catch (e) {
+        if (e.code === 'completed') {
+            return toast('이미 빡지를 쓴 지각이라 취소할 수 없습니다. 선생님께 말씀드리세요.', true);
+        }
+        toast(e.permanent ? e.message : '인터넷이 연결된 뒤 다시 해 주세요.', true);
+    }
+}
+
+function unmark(key, n) {
+    if (done[key]) {
+        done[key].numbers = done[key].numbers.filter(function (x) { return x !== n; });
+        if (done[key].numbers.length === 0) delete done[key];
+    }
+    renderClasses();
+    renderRoster();
+}
+
+// ============================================================
 // 못 올라간 것 다시 올리기
 // ============================================================
 async function flushQueue(silent) {
@@ -664,9 +749,11 @@ function renderQueue() {
 // ============================================================
 // 모달 · 토스트 · 유틸
 // ============================================================
-function openModal(title, text, action) {
+function openModal(title, text, action, okLabel, danger) {
     document.getElementById('mTitle').textContent = title;
     document.getElementById('mText').textContent = text;
+    document.getElementById('mOk').textContent = okLabel || '저장';
+    document.getElementById('mOk').className = danger ? 'danger' : '';
     modalAction = action;
     document.getElementById('modal').classList.add('on');
 }
