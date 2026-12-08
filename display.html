@@ -11,185 +11,230 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
     :root {
-        --sky:   #DCEEFF;   /* 아침 하늘 — 바탕 */
-        --ink:   #23304A;   /* 남색 — 글자 */
-        --leaf:  #34C98B;   /* 민트 — 지각 0 */
-        --coral: #FF6B6B;   /* 산호 — 지각 한 건 */
-        --mute:  #7D8CA3;
+        --sky:   #0E2A3B;   /* 겨울밤 */
+        --ink:   #23304A;
+        --red:   #C8303B;
+        --green: #1E6B47;
+        --leaf:  #1FA874;
+        --mute:  #6E7F99;
         --card:  #FFFFFF;
-        --scale: 1.1;
+        --u: min(1vw, 1.75vh);   /* 화면 크기에 맞춰 모든 글자가 함께 커지고 작아지는 단위 */
     }
-
     * { margin: 0; padding: 0; box-sizing: border-box; }
-
+    html, body { height: 100%; }
     body {
         font-family: 'Noto Sans KR', -apple-system, 'Malgun Gothic', sans-serif;
-        background: var(--sky);
-        color: var(--ink);
-        line-height: 1.5;
-        padding: calc(20px * var(--scale)) calc(24px * var(--scale));
-        /* 아침 해가 왼쪽 위에서 떠오르는 느낌 */
-        background-image: radial-gradient(900px 420px at 12% -8%, #FFF2CE 0%, rgba(255,242,206,0) 62%);
-        background-attachment: fixed;
+        background: var(--sky); color: var(--ink);
+        background-image:
+            radial-gradient(50vw 35vh at 85% -5%, rgba(255,226,150,.28) 0%, rgba(255,226,150,0) 70%),
+            linear-gradient(180deg, #0B2233 0%, #12364A 100%);
+        position: relative;
+        display: flex; flex-direction: column;
+        padding: calc(1.6 * var(--u)) calc(2 * var(--u));
+        gap: calc(1.4 * var(--u));
+        overflow: hidden;
     }
 
-    .hero {
-        background: var(--card); border-radius: 20px;
-        padding: calc(18px * var(--scale)) calc(26px * var(--scale));
-        margin-bottom: calc(16px * var(--scale));
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 18px; flex-wrap: wrap;
-    }
+    /* ── 제목 ── */
+    .hero { text-align: center; position: relative; z-index: 2; }
     h1 {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(48px * var(--scale));
-        font-weight: 400; letter-spacing: -.02em; line-height: 1.1;
+        color: #fff; text-shadow: 0 0 calc(1.4 * var(--u)) rgba(255,255,255,.35);
+        font-family: 'Jua', sans-serif; font-weight: 400;
+        font-size: calc(5.2 * var(--u)); line-height: 1.15; letter-spacing: -.02em;
+    }
+    .sub {
+        margin-top: calc(.8 * var(--u));
+        display: flex; justify-content: center; align-items: center; gap: calc(1.2 * var(--u)); flex-wrap: wrap;
     }
     .tagline {
-        display: inline-block; margin-top: calc(9px * var(--scale));
-        background: linear-gradient(90deg, #FFF3CE, #FFE09A);
-        color: #8A5209; font-weight: 700;
-        font-size: calc(19px * var(--scale));
-        padding: calc(7px * var(--scale)) calc(18px * var(--scale));
-        border-radius: 999px;
+        background: linear-gradient(90deg, #FFF3CE, #FFE09A); color: #8A5209;
+        font-family: 'Jua', sans-serif; font-size: calc(2.3 * var(--u));
+        padding: calc(.5 * var(--u)) calc(1.8 * var(--u)); border-radius: 999px;
     }
     .period {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(22px * var(--scale));
-        color: #fff; background: var(--ink);
-        padding: calc(9px * var(--scale)) calc(20px * var(--scale));
-        border-radius: 999px; white-space: nowrap;
+        font-family: 'Jua', sans-serif; font-size: calc(2.1 * var(--u));
+        color: #fff; background: var(--red);
+        padding: calc(.5 * var(--u)) calc(1.6 * var(--u)); border-radius: 999px; white-space: nowrap;
     }
 
+    /* ── 학년 세 칸 ── */
+    #board { flex: 1; min-height: 0; display: flex; position: relative; z-index: 2; }
     .grades {
-        display: grid; gap: calc(18px * var(--scale));
-        grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-        align-items: start;
+        flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: calc(1.6 * var(--u));
     }
-
-    .grade { background: var(--card); border-radius: 18px; overflow: hidden; }
-
-    .grade > .name {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(23px * var(--scale));
-        padding: calc(12px * var(--scale)) calc(18px * var(--scale)) calc(10px * var(--scale));
-        background: var(--ink); color: #fff;
-        display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    .grade {
+        background: var(--card); border-radius: calc(1.8 * var(--u));
+        display: flex; flex-direction: column; overflow: hidden; min-height: 0;
     }
-    .grade > .name span { font-family: 'Noto Sans KR'; font-size: calc(13px * var(--scale)); opacity: .72; }
-
-    .row {
-        display: grid;
-        grid-template-columns: calc(46px * var(--scale)) calc(104px * var(--scale)) 1fr auto;
-        align-items: center; gap: calc(10px * var(--scale));
-        padding: calc(8px * var(--scale)) calc(18px * var(--scale));
-        border-top: 1px solid #EEF4FB;
+    .ghead {
+        background: var(--red); color: #fff; text-align: center; position: relative;
+        border-bottom: calc(.7 * var(--u)) solid transparent;
+        border-image: repeating-linear-gradient(-45deg, #fff 0 calc(.7 * var(--u)), var(--red) calc(.7 * var(--u)) calc(1.4 * var(--u))) 1;
+        padding: calc(.5 * var(--u)) calc(1 * var(--u)) calc(.4 * var(--u));
     }
-    .row:first-of-type { border-top: none; }
-
-    .rank {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(22px * var(--scale));
-        color: var(--mute); text-align: center;
+    .ghead b {
+        display: block; font-family: 'Jua', sans-serif; font-weight: 400;
+        font-size: calc(4.8 * var(--u)); line-height: 1;
     }
-    .cls {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(25px * var(--scale));
-        white-space: nowrap;
+    .grade:nth-child(2) .ghead {
+        background: var(--green);
+        border-image: repeating-linear-gradient(-45deg, #fff 0 calc(.7 * var(--u)), var(--green) calc(.7 * var(--u)) calc(1.4 * var(--u))) 1;
     }
-
-    /* 지각 한 건 = 점 하나. 멀리서도 길이로 읽힙니다. */
-    .dots { display: flex; flex-wrap: wrap; gap: calc(4px * var(--scale)); align-content: center; }
-    .dots i {
-        width: calc(12px * var(--scale)); height: calc(12px * var(--scale));
-        border-radius: 50%; background: var(--coral); display: block;
+    .ghead::before, .ghead::after {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        font-size: calc(3.2 * var(--u));
     }
-    .dots .more {
-        font-size: calc(13px * var(--scale)); color: var(--coral);
-        font-weight: 700; align-self: center;
+    .ghead::before { content: '🎄'; left: calc(1.6 * var(--u)); }
+    .ghead::after  { content: '🎁'; right: calc(1.6 * var(--u)); }
+    .grade { box-shadow: 0 0 0 calc(.3 * var(--u)) rgba(255,255,255,.15), 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35); }
+
+    /* 눈 내리는 배경 — 가볍게 */
+    .snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .snow i {
+        position: absolute; top: -5vh; border-radius: 50%; background: #fff;
+        animation: fall linear infinite;
     }
-
-    .num { text-align: right; white-space: nowrap; }
-    .num b {
-        font-family: 'Jua', sans-serif; font-weight: 400;
-        font-size: calc(25px * var(--scale));
+    @keyframes fall {
+        to { transform: translate3d(var(--dx, 3vw), 110vh, 0); }
     }
-    .num small { display: block; font-size: calc(12px * var(--scale)); color: var(--mute); }
+    @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
-    /* 1·2·3등. 1등이 가장 세고 아래로 갈수록 옅어져서, 눈이 금색에 먼저 갑니다. */
-    .row.first  { background: linear-gradient(90deg, #FFF0C2, #FFE092); }
-    .row.first  .rank, .row.first  .num b { color: #A64B06; }
-    .row.first  .cls { font-size: calc(27px * var(--scale)); }
-
-    .row.second { background: linear-gradient(90deg, #F4F8FD, #E3EBF5); }
-    .row.second .rank, .row.second .num b { color: #4A6490; }
-
-    .row.third  { background: linear-gradient(90deg, #FCF4EA, #F3E2CD); }
-    .row.third  .rank, .row.third  .num b { color: #9A6B38; }
-
-    /* 지각이 하나도 없는 반 */
-    .row.zero .dots::after {
-        content: '완벽!';
-        font-family: 'Jua', sans-serif;
-        font-size: calc(16px * var(--scale));
-        color: var(--leaf);
+    /* 맨 위 꼬마전구 줄 */
+    .lights {
+        position: fixed; top: 0; left: 0; right: 0; height: calc(1.6 * var(--u));
+        display: flex; justify-content: space-around; z-index: 3; pointer-events: none;
     }
+    .lights b {
+        width: calc(.9 * var(--u)); height: calc(1.3 * var(--u)); border-radius: 50%;
+        margin-top: calc(.3 * var(--u)); animation: blink 2.4s ease-in-out infinite;
+    }
+    .lights b:nth-child(4n+1) { background: #FF5A5F; box-shadow: 0 0 calc(1 * var(--u)) #FF5A5F; }
+    .lights b:nth-child(4n+2) { background: #FFD24A; box-shadow: 0 0 calc(1 * var(--u)) #FFD24A; animation-delay: .6s; }
+    .lights b:nth-child(4n+3) { background: #4ADE80; box-shadow: 0 0 calc(1 * var(--u)) #4ADE80; animation-delay: 1.2s; }
+    .lights b:nth-child(4n)   { background: #5AB8FF; box-shadow: 0 0 calc(1 * var(--u)) #5AB8FF; animation-delay: 1.8s; }
+    @keyframes blink { 50% { opacity: .35; } }
 
-    .pizza { font-size: calc(21px * var(--scale)); }
+    /* ── 1·2·3등 ── */
+    .podium {
+        display: flex; flex-direction: column; gap: calc(.7 * var(--u));
+        padding: calc(1 * var(--u)) calc(1 * var(--u)) 0;
+    }
+    .place {
+        display: flex; align-items: center; gap: calc(.8 * var(--u));
+        border-radius: calc(1.1 * var(--u));
+        padding: calc(.3 * var(--u)) calc(1 * var(--u));
+        min-height: calc(4.8 * var(--u)); flex-shrink: 0;
+    }
+    .medal {
+        display: flex; align-items: center; gap: calc(.3 * var(--u)); line-height: 1;
+        font-size: calc(2.8 * var(--u)); min-width: calc(7.4 * var(--u)); white-space: nowrap;
+    }
+    .medal em {
+        font-style: normal; font-family: 'Jua', sans-serif;
+        font-size: calc(2.4 * var(--u));
+    }
+    .who { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.2 * var(--u)) calc(1.6 * var(--u)); min-width: 0; }
+    .chip { display: inline-flex; align-items: baseline; gap: calc(.6 * var(--u)); white-space: nowrap; }
+    .chip .c { font-family: 'Jua', sans-serif; font-size: calc(2.6 * var(--u)); line-height: 1; }
+    .chip .n { font-family: 'Jua', sans-serif; font-size: calc(3.4 * var(--u)); line-height: 1; }
+    .who.many .chip { font-size: .78em; }
+    .who.many .chip .c { font-size: calc(2 * var(--u)); }
+    .who.many .chip .n { font-size: calc(2.7 * var(--u)); }
+    .chip .n small { font-size: .45em; margin-left: .08em; }
+
+    .place.p1 {
+        background: linear-gradient(100deg, #FFF1C4, #FFD76E);
+        box-shadow: inset 0 0 0 calc(.35 * var(--u)) #F0B429;
+        min-height: calc(5.8 * var(--u));
+    }
+    .place.p1, .place.p1 .medal em { color: #8A4206; }
+    .place.p1 .who:not(.many) .chip .n { font-size: calc(4.2 * var(--u)); }
+    .place.p2 {
+        background: linear-gradient(100deg, #F7FAFD, #D9E3EF);
+        box-shadow: inset 0 0 0 calc(.3 * var(--u)) #A9B8CC;
+    }
+    .place.p2, .place.p2 .medal em { color: #3D5580; }
+    .place.p3 {
+        background: linear-gradient(100deg, #FCF3E8, #EFD3B2);
+        box-shadow: inset 0 0 0 calc(.3 * var(--u)) #D2A16C;
+    }
+    .place.p3, .place.p3 .medal em { color: #7E4F22; }
+
+    /* ── 나머지 반: 한 줄에 셋 ── */
+    .tiles {
+        flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, calc(4 * var(--u))); align-content: center;
+        gap: calc(.7 * var(--u)); padding: calc(1 * var(--u));
+        min-height: 0;
+    }
+    .tile {
+        background: #F3F7FC; border-radius: calc(1 * var(--u));
+        display: flex; justify-content: center; align-items: center;
+        gap: calc(.7 * var(--u)); padding: 0 calc(.4 * var(--u));
+        min-width: 0; white-space: nowrap;
+    }
+    .tile .c {
+        font-family: 'Jua', sans-serif; font-size: calc(2.2 * var(--u));
+        color: var(--mute); line-height: 1;
+    }
+    .tile .n {
+        font-family: 'Jua', sans-serif; font-size: calc(3 * var(--u)); line-height: 1;
+    }
+    .tile .n small { font-size: .5em; margin-left: .08em; }
+    .tile.zero .n, .chip.zero .n { color: var(--leaf); }
+    .place .chip.zero .n { color: inherit; }
 
     .tied {
-        font-family: 'Jua', sans-serif;
-        font-size: calc(17px * var(--scale));
-        color: #1F8F67; background: #E6FAF2;
-        padding: calc(9px * var(--scale)) calc(18px * var(--scale));
+        font-family: 'Jua', sans-serif; font-size: calc(1.9 * var(--u));
+        color: #1F8F67; background: #E6FAF2; text-align: center;
+        padding: calc(.5 * var(--u));
+    }
+
+    .foot { text-align: center; font-size: max(11px, calc(1.2 * var(--u))); color: #9DB6CC; position: relative; z-index: 2; }
+    .stale {
+        display: inline-block; margin-left: 8px; background: #FFE4E4; color: #9B2C2C;
+        border-radius: 999px; padding: 2px 10px; font-weight: 700;
+    }
+    .msg {
+        margin: auto; background: var(--card); border-radius: 16px; padding: 30px 40px;
+        color: var(--mute); font-size: calc(2 * var(--u));
     }
 
     .fs {
         position: fixed; right: 14px; top: 14px; z-index: 50;
-        background: rgba(255,255,255,.9); border: 1px solid #CBDCF0;
-        color: #3A5A8C; border-radius: 11px;
-        padding: 9px 13px; font-size: 17px; cursor: pointer;
+        background: rgba(255,255,255,.9); border: 1px solid #CBDCF0; color: #3A5A8C;
+        border-radius: 11px; padding: 9px 13px; font-size: 17px; cursor: pointer;
         opacity: .32; transition: opacity .2s;
     }
     .fs:hover, .fs:focus-visible { opacity: 1; }
 
-    .msg {
-        background: var(--card); border-radius: 16px; padding: 30px;
-        text-align: center; color: var(--mute); font-size: 16px;
-    }
-    .foot {
-        margin-top: calc(12px * var(--scale)); text-align: center;
-        /* 많이 줄어드는 화면에서도 읽히게 하한을 둡니다 */
-        font-size: max(10px, calc(12px * var(--scale))); color: #6E86AB;
-    }
-    .stale {
-        display: inline-block; margin-left: 8px;
-        background: #FFE4E4; color: #9B2C2C;
-        border-radius: 999px; padding: 3px 11px; font-weight: 700;
-    }
+    @keyframes pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    .anim .tile, .anim .place { animation: pop .35s cubic-bezier(.22,.9,.3,1) both; }
+    @media (prefers-reduced-motion: reduce) { .anim .tile, .anim .place { animation: none; } }
 
-    /* 한 번만 일어나는 움직임: 아래에서 위로, 1등이 가장 늦게 올라옵니다 */
-    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    .anim .row { animation: rise .42s cubic-bezier(.22,.9,.3,1) both; }
-    @media (prefers-reduced-motion: reduce) { .anim .row { animation: none; } }
-
+    /* 휴대폰처럼 좁은 화면: 학년을 위아래로 쌓고 스크롤 */
     @media (max-width: 760px) {
-        body { padding: 16px 12px 28px; min-height: 100vh; }
+        :root { --u: 3.2vw; }
+        body { overflow: auto; height: auto; }
         .grades { grid-template-columns: 1fr; }
-        .row { grid-template-columns: 40px 86px 1fr auto; padding: 9px 14px; gap: 9px; }
+        .tiles { grid-auto-rows: calc(10 * var(--u)); }
     }
 </style>
 </head>
 <body>
 
+<div class="snow" id="snow"></div>
+<div class="lights" id="lights"></div>
+
 <button class="fs" id="fsBtn" onclick="goFull()" title="전체화면 (F11 로도 됩니다)">⛶</button>
 
 <div class="hero">
-    <div>
-        <h1 id="title">지각 제로 챌린지</h1>
-        <div class="tagline" id="tagline"></div>
+    <h1><span id="title">지각 제로 챌린지</span> 🎅</h1>
+    <div class="sub">
+        <span class="tagline" id="tagline"></span>
+        <span class="period" id="period"></span>
     </div>
-    <div class="period" id="period"></div>
 </div>
 
 <div id="board"><div class="msg">불러오는 중…</div></div>
@@ -208,7 +253,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbwAdxMYN5S9s9LxkyxpLfNHEf3hYyq667RuURtXLKliCV73C70s4tKeLW0u3oS3cvqM/exec';
 
 const NEED = 3.4;              // 화면설정을 읽어 주는 버전
-const MAX_DOTS = 26;           // 점은 이만큼까지 찍고 나머지는 숫자로
 const LAST = 'sgm.board.v2';   // 마지막 화면 — 인터넷이 끊겨도 빈 화면이 되지 않게
 
 let timer = null;
@@ -266,7 +310,6 @@ window.addEventListener('load', function () {
     load();
 });
 
-window.addEventListener('resize', fit);
 
 async function load() {
     try {
@@ -307,7 +350,7 @@ function render(board, at, fresh, warn) {
 
     document.getElementById('period').textContent =
         (!cfg.from && !cfg.to) ? '전체 기간'
-        : (pretty(cfg.from) || '처음') + ' ~ ' + (pretty(cfg.to) || '오늘');
+        : (pretty(cfg.from) || '처음') + ' ~ ' + (pretty(cfg.to) || '오늘') + dday(cfg.to);
 
     const grades = (board && board.grades) || [];
     const box = document.getElementById('board');
@@ -320,45 +363,62 @@ function render(board, at, fresh, warn) {
     box.innerHTML = '<div class="grades">' + grades.map(function (g) {
         const rows = (g.rows || []).slice();
 
-        // 적을수록 앞. 같으면 반 번호 순.
-        rows.sort(function (a, b) {
-            const d = a[by] - b[by];
-            return d !== 0 ? d : a.cls - b.cls;
-        });
-
-        // 같은 점수면 같은 등수 (공동 1등이면 둘 다 1등)
-        let rank = 0, prev = null;
-        rows.forEach(function (r, i) {
-            if (prev === null || r[by] !== prev) { rank = i + 1; prev = r[by]; }
+        // 등수 — 순위기준(화면설정)으로 적은 반이 앞. 같으면 공동 등수,
+        // 공동이 있어도 다음 등수는 건너뛰지 않음 (1,1,2,3…) → 2·3등이 늘 보임
+        const order = rows.slice().sort(function (a, b) { return a[by] - b[by]; });
+        let prev = null, rank = 0;
+        order.forEach(function (r) {
+            if (prev === null || r[by] !== prev) { rank += 1; prev = r[by]; }
             r.rank = rank;
         });
+        const best = order.length ? order[0][by] : 0;
+        const allTied = rows.length > 1 && rows.every(function (r) { return r[by] === best; });
 
-        // 모든 반이 같으면 금색을 쓰지 않습니다. 전부 금색이면 강조가 아니라 소음입니다.
-        const allTied = rows.length > 1 && rows[0][by] === rows[rows.length - 1][by];
         const note = allTied
-            ? '<div class="tied">' + (rows[0][by] === 0
-                ? '모든 반 지각 0! 👏'
-                : '아직 모든 반이 ' + rows[0][by] + (by === 'count' ? '번' : '명') + '으로 같습니다') + '</div>'
+            ? '<div class="tied">' + (best === 0 ? '모든 반 지각 0! 👏' : '아직 모든 반이 같습니다') + '</div>'
             : '';
 
-        // 반이 적은 학년에서 꼴찌에게 동메달이 붙으면 이상하니,
-        // 2·3등 강조는 반이 다섯 개 이상일 때만 합니다.
-        const podium = !allTied && rows.length >= 5;
+        // 화면에는 인원(명)만.
+        const chip = function (r) {
+            return '<span class="chip' + ((r.students || 0) === 0 ? ' zero' : '') + '">' +
+                   '<span class="c">' + r.cls + '반</span>' +
+                   '<span class="n">' + (r.students || 0) + '<small>명</small></span></span>';
+        };
+
+        // 위: 1·2·3등을 순서대로 (공동이면 한 줄에 나란히)
+        let podium = '';
+        if (!allTied) {
+            for (let k = 1; k <= 3; k++) {
+                const same = order.filter(function (r) { return r.rank === k; })
+                                  .sort(function (a, b) { return a.cls - b.cls; });
+                if (!same.length) continue;
+                podium += '<div class="place p' + k + '">' +
+                    '<span class="medal">' + BADGE[k] + '<em>' + k + '등</em></span>' +
+                    '<span class="who' + (same.length >= 3 ? ' many' : '') + '">' + same.map(chip).join('') + '</span>' +
+                '</div>';
+            }
+        }
+
+        // 아래: 나머지 반 — 순위 순서로 한 줄에 셋
+        const rest = order.filter(function (r) { return allTied || r.rank > 3; });
 
         return '<section class="grade">' +
-            '<div class="name">' + g.grade + '학년 <span>지각 ' + g.total + '번</span></div>' +
+            '<div class="ghead"><b>' + g.grade + '학년</b></div>' +
             note +
-            rows.map(function (r) { return rowHtml(r, by, allTied, podium); }).join('') +
+            (podium ? '<div class="podium">' + podium + '</div>' : '') +
+            '<div class="tiles">' + rest.map(function (r) {
+                return '<div class="tile' + ((r.students || 0) === 0 ? ' zero' : '') + '">' +
+                    '<div class="c">' + r.cls + '반</div>' +
+                    '<div class="n">' + (r.students || 0) + '<small>명</small></div>' +
+                '</div>';
+            }).join('') + '</div>' +
         '</section>';
     }).join('') + '</div>';
 
     if (fresh) {
         box.classList.add('anim');
-        box.querySelectorAll('.grade').forEach(function (sec) {
-            const rs = sec.querySelectorAll('.row');
-            rs.forEach(function (el, i) {
-                el.style.animationDelay = ((rs.length - 1 - i) * 50) + 'ms';
-            });
+        box.querySelectorAll('.place, .tile').forEach(function (el, i) {
+            el.style.animationDelay = (i % 12) * 30 + 'ms';
         });
     }
 
@@ -372,64 +432,39 @@ function render(board, at, fresh, warn) {
           ' · ' + ((cfg.refreshMin || 5) + '분마다 저절로 새로 고쳐집니다');
 }
 
-// 한 화면에 다 들어오게 합니다.
-// 한 학년이 11~12반이라 그냥 두면 아래가 잘리므로,
-// 화면 높이에 꼭 맞는 배율을 이분법으로 찾아 전체를 같이 줄입니다.
-// (휴대폰처럼 좁은 화면은 줄이면 못 읽으니 그냥 스크롤하게 둡니다)
-const FIT_MIN = 0.38, FIT_MAX = 1.45;
+// 글자 크기는 화면 크기(vw/vh)에 맞춰 CSS가 알아서 맞춥니다.
+function fit() { /* 예전 자동 축소 — 이제 필요 없음 */ }
 
-function fit() {
-    const body = document.body;
+const BADGE = { 1: '🍕', 2: '🥈', 3: '🥉' };
 
-    if (window.innerWidth < 900) {
-        body.style.removeProperty('--scale');
-        return;
+// 끝일까지 남은 날 (예: D-17). 지났거나 끝일이 없으면 안 붙임
+function dday(to) {
+    if (!to) return '';
+    const p = String(to).split('-');
+    if (p.length < 3) return '';
+    const end = new Date(+p[0], +p[1] - 1, +p[2]);
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const left = Math.round((end - now) / 86400000);
+    if (left < 0) return '';
+    return left === 0 ? ' · D-DAY 🎉' : ' · D-' + left;
+}
+
+// 눈송이와 전구 — 한 번만 만듭니다 (TV 컴퓨터가 버벅이지 않게 개수는 적게)
+(function decorate() {
+    const snow = document.getElementById('snow');
+    let h = '';
+    for (let k = 0; k < 45; k++) {
+        const size = 3 + Math.random() * 6;
+        h += '<i style="left:' + (Math.random() * 100).toFixed(1) + 'vw;' +
+             'width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) + 'px;' +
+             'opacity:' + (.35 + Math.random() * .55).toFixed(2) + ';' +
+             '--dx:' + (Math.random() * 8 - 4).toFixed(1) + 'vw;' +
+             'animation-duration:' + (9 + Math.random() * 12).toFixed(1) + 's;' +
+             'animation-delay:-' + (Math.random() * 20).toFixed(1) + 's"></i>';
     }
-
-    const fits = function (v) {
-        body.style.setProperty('--scale', v.toFixed(3));
-        return document.documentElement.scrollHeight <= window.innerHeight;
-    };
-
-    if (fits(FIT_MAX)) return;      // 큰 배율로도 들어가면 그대로
-
-    let lo = FIT_MIN, hi = FIT_MAX, best = FIT_MIN;
-    for (let i = 0; i < 16; i++) {
-        const mid = (lo + hi) / 2;
-        if (fits(mid)) { best = mid; lo = mid; } else { hi = mid; }
-    }
-    body.style.setProperty('--scale', best.toFixed(3));
-}
-
-// 글꼴이 늦게 들어오면 높이가 바뀌므로 한 번 더 맞춥니다.
-if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () { setTimeout(fit, 60); });
-}
-
-const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
-
-function rowHtml(r, by, allTied, podium) {
-    const n = r[by];
-    const first = (r.rank === 1) && !allTied;
-
-    // 1·2·3등 칸. 꼴찌 줄에는 붙이지 않습니다.
-    const place = (podium && r.rank <= 3) ? r.rank : 0;
-    const band  = first ? ' first' : (place === 2 ? ' second' : (place === 3 ? ' third' : ''));
-
-    const shown = Math.min(n, MAX_DOTS);
-    let dots = '';
-    for (let k = 0; k < shown; k++) dots += '<i></i>';
-    if (n > MAX_DOTS) dots += '<span class="more">+' + (n - MAX_DOTS) + '</span>';
-
-    return '<div class="row' + band + (n === 0 ? ' zero' : '') + '">' +
-               '<div class="rank">' + (place ? MEDAL[place] : r.rank) + '</div>' +
-               '<div class="cls">' + r.cls + '반' + (first ? ' <span class="pizza">🍕</span>' : '') + '</div>' +
-               '<div class="dots" aria-label="지각 ' + r.count + '번">' + dots + '</div>' +
-               '<div class="num"><b>' + n + '</b>' +
-                   '<small>' + (by === 'count' ? r.students + '명' : r.count + '번') + '</small>' +
-               '</div>' +
-           '</div>';
-}
+    snow.innerHTML = h;
+    document.getElementById('lights').innerHTML = new Array(25).join('<b></b>');
+})();
 
 function pretty(d) {
     if (!d) return '';
