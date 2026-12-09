@@ -321,9 +321,8 @@
     <nav class="sidebar" id="sidebar">
         <div class="nav-item active" data-page="home">🏠 지도 입력</div>
         <div class="nav-item" data-page="late">🕗 반별 지각 입력</div>
+        <div class="nav-item" data-page="byclass">🏫 반별 과제 조회</div>
         <div class="nav-item" data-page="latesum">📊 지각 현황</div>
-        <div class="nav-item" data-page="review">✅ 미완료 과제</div>
-        <div class="nav-item" data-page="byclass">🏫 반별 조회</div>
         <div class="nav-item" data-page="settings">🔧 설정</div>
     </nav>
 
@@ -424,23 +423,10 @@
             <div id="sumBox"></div>
         </section>
 
-        <!-- 미완료 과제 -->
-        <section id="review" class="page">
-            <div class="header-date js-date"></div>
-            <h1>미완료 과제</h1>
-
-            <div class="card">
-                <p class="note">지정했지만 아직 끝내지 않은 과제입니다. 오래된 순으로 보여줍니다.</p>
-                <button class="wide" onclick="refreshTasks(false)">목록 새로 고치기</button>
-            </div>
-
-            <div id="tasks"></div>
-        </section>
-
         <!-- 반별 조회 -->
         <section id="byclass" class="page">
             <div class="header-date js-date"></div>
-            <h1>반별 조회</h1>
+            <h1>반별 과제 조회</h1>
 
             <div class="card">
                 <div class="form-group" style="margin-bottom:10px;">
@@ -449,7 +435,10 @@
                            autocomplete="off" oninput="onBcSearch()">
                 </div>
                 <p class="note">비워두면 학년 → 반 순서로 들어가는 화면이 나옵니다.</p>
-                <button class="wide secondary" onclick="refreshTasks(false)">목록 새로 고치기</button>
+                <div class="grid-2">
+                    <button class="secondary" onclick="refreshTasks(false)">목록 새로 고치기</button>
+                    <button onclick="openNote()">📋 학년별 미제출 명단</button>
+                </div>
             </div>
 
             <div id="bcBox"></div>
@@ -512,9 +501,9 @@
 <!-- 쪽지 문구 -->
 <div class="modal" id="noteModal">
     <div class="box wide-box">
-        <h3>쪽지 문구</h3>
+        <h3>학년별 미제출 명단</h3>
         <p class="note" style="margin:8px 0 12px;">
-            복사해서 쪽지에 붙여넣으세요. 고쳐서 복사해도 됩니다.
+            과제를 아직 끝내지 않은 학생입니다. 학년 버튼을 누르면 그 학년 명단만 복사됩니다.
         </p>
 
         <div id="noteClasses" class="class-copy"></div>
@@ -1574,24 +1563,21 @@ function taskRow(s, showType) {
 }
 
 // ============================================================
-// 담임 선생님께 보낼 쪽지 문구
+// 학년별 미제출 명단 — 끝내지 않은 과제가 있는 학생을 모읍니다
 // ============================================================
-const NOTE_HEAD =
-    '선생님 안녕하십니까.\n' +
-    '아래 학생들 오늘 방과후에 체육실로 보내주세요.\n' +
-    '(빡지 안 썼거나 청소 안 했거나 화장검사 안 받은 학생들입니다.)\n' +
-    '감사합니다.';
-
-// 밀린 학생을 학년·반·번호 순으로 추립니다. 한 학생이 여러 건이어도 한 번만 넣습니다.
-function lateStudents() {
-    const seen = {};
+// 한 학생이 여러 건이어도 한 줄로, 남은 과제 이름을 괄호에 붙입니다.
+function pendingStudents() {
+    const index = {};
     const list = [];
 
-    effectiveTasks().filter(isLate).forEach(function (t) {
+    effectiveTasks().forEach(function (t) {
         const key = t.grade + '-' + t.class + '-' + t.number;
-        if (seen[key]) return;
-        seen[key] = true;
-        list.push({ grade: t.grade, class: t.class, number: t.number, name: t.name });
+        if (!index[key]) {
+            index[key] = { grade: t.grade, class: t.class, number: t.number, name: t.name, kinds: [] };
+            list.push(index[key]);
+        }
+        const k = TASK_NAME[t.type] || t.label || '';
+        if (k && index[key].kinds.indexOf(k) < 0) index[key].kinds.push(k);
     });
 
     list.sort(function (a, b) {
@@ -1601,69 +1587,60 @@ function lateStudents() {
 }
 
 function studentLine(s) {
-    return s.grade + '학년 ' + s.class + '반 ' + s.number + '번 ' + s.name;
+    return s.grade + '-' + s.class + ' ' + s.number + '번 ' + s.name +
+           (s.kinds.length ? ' (' + s.kinds.join(', ') + ')' : '');
 }
 
 // 반이 바뀌면 한 줄 띄워 구분합니다.
-function buildNote(list) {
+function buildList(list) {
     let body = '';
     let prev = '';
-
     list.forEach(function (s) {
         const key = s.grade + '-' + s.class;
         if (prev && key !== prev) body += '\n';
         body += studentLine(s) + '\n';
         prev = key;
     });
-
-    return NOTE_HEAD + '\n\n' + body.replace(/\n+$/, '');
-}
-
-function openNote() {
-    const list = lateStudents();
-    if (list.length === 0) return toast('밀린 학생이 없습니다.');
-
-    // 반별로 묶어 버튼을 만듭니다. 한 반에만 보낼 때 씁니다.
-    const groups = [];
-    const index = {};
-    list.forEach(function (s) {
-        const key = s.grade + '-' + s.class;
-        if (!index[key]) {
-            index[key] = { grade: s.grade, class: s.class, students: [] };
-            groups.push(index[key]);
-        }
-        index[key].students.push(s);
-    });
-
-    document.getElementById('noteClasses').innerHTML =
-        '<button onclick="copyNoteBox()">전체 ' + list.length + '명</button>' +
-        groups.map(function (g, i) {
-            return '<button onclick="copyClassNote(' + i + ')">' +
-                   g.grade + '-' + g.class + ' (' + g.students.length + '명)</button>';
-        }).join('');
-
-    noteGroups = groups;
-    document.getElementById('noteText').value = buildNote(list);
-    document.getElementById('noteModal').classList.add('on');
-
-    // 열자마자 전체 문구를 클립보드에 넣어 둡니다.
-    copyText(buildNote(list), '쪽지 문구를 복사했습니다. 붙여넣기 하세요.');
+    return body.replace(/\n+$/, '');
 }
 
 let noteGroups = [];
 
-function copyClassNote(i) {
+function openNote() {
+    const list = pendingStudents();
+    if (list.length === 0) return toast('미제출 학생이 없습니다.');
+
+    const groups = [];
+    [1, 2, 3].forEach(function (g) {
+        const items = list.filter(function (s) { return s.grade === g; });
+        if (items.length) groups.push({ grade: g, students: items });
+    });
+    noteGroups = groups;
+
+    document.getElementById('noteClasses').innerHTML =
+        groups.map(function (g, i) {
+            return '<button onclick="copyGradeNote(' + i + ')">' +
+                   g.grade + '학년 ' + g.students.length + '명</button>';
+        }).join('');
+
+    document.getElementById('noteText').value = groups.map(function (g) {
+        return '[' + g.grade + '학년 ' + g.students.length + '명]\n' + buildList(g.students);
+    }).join('\n\n');
+
+    document.getElementById('noteModal').classList.add('on');
+}
+
+function copyGradeNote(i) {
     const g = noteGroups[i];
     if (!g) return;
-
-    const text = buildNote(g.students);
-    document.getElementById('noteText').value = text;
-    copyText(text, g.grade + '학년 ' + g.class + '반 문구를 복사했습니다.');
+    const text = buildList(g.students);
+    document.getElementById('noteText').value = '[' + g.grade + '학년 ' + g.students.length + '명]\n' + text;
+    copyText(text, g.grade + '학년 명단을 복사했습니다.');
 }
 
 function copyNoteBox() {
     // 고쳐 쓴 내용 그대로 복사합니다.
-    copyText(document.getElementById('noteText').value, '쪽지 문구를 복사했습니다.');
+    copyText(document.getElementById('noteText').value, '명단을 복사했습니다.');
 }
 
 function closeNote() {
@@ -2264,7 +2241,7 @@ function bcSearchView(list) {
     });
 
     const crumb = '<div class="crumb">' +
-                      '<a onclick="clearBcSearch()">← 반별 조회로 돌아가기</a>' +
+                      '<a onclick="clearBcSearch()">← 반별 과제 조회로 돌아가기</a>' +
                   '</div>';
 
     if (hits.length === 0) {
@@ -2512,7 +2489,6 @@ function switchPage(name, el) {
     document.getElementById('sidebar').classList.remove('on');
     window.scrollTo(0, 0);
 
-    if (name === 'review')  { renderTasks();   refreshTasks(true); }
     if (name === 'byclass') { renderByClass(); refreshTasks(true); }
     if (name === 'late')    { initLatePage();  renderLateClasses(); renderRoster(); }
     if (name === 'latesum') { initSumPage(); }
