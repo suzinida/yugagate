@@ -378,11 +378,11 @@ function render(board, at, fresh, warn) {
             ? '<div class="tied">' + (best === 0 ? '모든 반 지각 0! 👏' : '아직 모든 반이 같습니다') + '</div>'
             : '';
 
-        // 화면에는 인원(명)만.
+        // 화면에는 지각 횟수(회) — 같은 학생이 여러 번 지각하면 그만큼 더해짐.
         const chip = function (r) {
-            return '<span class="chip' + ((r.students || 0) === 0 ? ' zero' : '') + '">' +
+            return '<span class="chip' + ((r.count || 0) === 0 ? ' zero' : '') + '">' +
                    '<span class="c">' + r.cls + '반</span>' +
-                   '<span class="n">' + (r.students || 0) + '<small>명</small></span></span>';
+                   '<span class="n">' + (r.count || 0) + '<small>회</small></span></span>';
         };
 
         // 위: 1·2·3등을 순서대로 (공동이면 한 줄에 나란히)
@@ -407,9 +407,9 @@ function render(board, at, fresh, warn) {
             note +
             (podium ? '<div class="podium">' + podium + '</div>' : '') +
             '<div class="tiles">' + rest.map(function (r) {
-                return '<div class="tile' + ((r.students || 0) === 0 ? ' zero' : '') + '">' +
+                return '<div class="tile' + ((r.count || 0) === 0 ? ' zero' : '') + '">' +
                     '<div class="c">' + r.cls + '반</div>' +
-                    '<div class="n">' + (r.students || 0) + '<small>명</small></div>' +
+                    '<div class="n">' + (r.count || 0) + '<small>회</small></div>' +
                 '</div>';
             }).join('') + '</div>' +
         '</section>';
